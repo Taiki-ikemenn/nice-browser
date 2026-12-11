@@ -15,7 +15,7 @@ export function pageInstall(root) {
     section('Windows版をインストール',
       h('p', 'nice browserのPCアプリです。このサイトがホームページになり、ほかのサイトはアプリ内で開きます。'),
       h('div', { class: 'row' },
-        h('a', { class: 'btn', href: BASE + SETUP, download: SETUP }, 'インストーラーをダウンロード (約111MB)'),
+        h('a', { class: 'btn', href: BASE + SETUP, download: SETUP }, 'インストーラーをダウンロード (約111MB)')),
       h('p', { class: 'muted small' }, 'Windows 10 / 11 (64bit) 用。管理者権限は不要で、ユーザーフォルダにインストールされます。')),
     section('インストール手順', h('div', { class: 'list' }, [
       '1. 上のボタンでインストーラーをダウンロードして開きます。',
