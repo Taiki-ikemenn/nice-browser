@@ -1,0 +1,1 @@
+{"name":"nice-browser","version":"1.0.0","description":"nice browser","main":"main.js","author":"Taiki","license":"MIT","devDependencies":{"electron":"^45.7.0"}}
