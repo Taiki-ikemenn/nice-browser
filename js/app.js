@@ -2,7 +2,8 @@ import { store, account, sync, devices, onIncoming, vault, U, IS_DESKTOP, VERSIO
 import { h, $, toast, favImg } from './ui.js';
 import { makeOmni } from './omni.js';
 import { pageHome } from './home.js';
-import { pageWeb, pageImage, pageAI, pageMap, pageVideo, pageWiki, pageNews, pageWeather, pageTranslate } from './search.js';
+import { pageImage, pageAI, pageWiki, pageWeather, pageTranslate } from './search.js';
+import { pageWeb, pageMap, pageVideo, pageNews } from './nice.js';
 import { pageTools } from './tools.js';
 import { pageBookmarks, pageHistory, pagePasswords, pageInbox, pageAccount, pageSettings, pageDownloads } from './manage.js';
 import { pageAbout } from './about.js';

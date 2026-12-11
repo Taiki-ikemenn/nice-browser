@@ -1,6 +1,7 @@
 import { store, U, devices, account, IS_DESKTOP } from './core.js';
 import { h, toast, promptBox, favImg, section, empty, openUrl } from './ui.js';
-import { fetchNews, newsList, fetchWeather, wxView } from './search.js';
+import { fetchWeather, wxView } from './search.js';
+import { fetchNews, newsList } from './nice.js';
 import { makeOmni } from './omni.js';
 
 const SEED = [['YouTube', 'https://www.youtube.com/'], ['Google', 'https://www.google.com/'], ['Gmail', 'https://mail.google.com/'], ['GitHub', 'https://github.com/'], ['Wikipedia', 'https://ja.wikipedia.org/'], ['Amazon', 'https://www.amazon.co.jp/'], ['Yahoo!ニュース', 'https://news.yahoo.co.jp/'], ['Googleマップ', 'https://www.google.com/maps']];

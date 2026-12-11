@@ -153,7 +153,7 @@ urlI.addEventListener('input', () => {
   store.live('bookmarks').filter(b => (b.title + b.url).toLowerCase().includes(lq)).slice(0, 3).forEach(b => sugItems.push({ icon: '★', text: b.title, sub: U.host(b.url), url: b.url }));
   store.live('searches').filter(s => s.q.toLowerCase().includes(lq) && s.q !== q).sort((a, b) => b.ts - a.ts).slice(0, 3).forEach(s => sugItems.push({ icon: '⏲', text: s.q }));
   store.liveHist().filter(x => (x.title + x.url).toLowerCase().includes(lq)).slice(-40).reverse().slice(0, 3).forEach(x => sugItems.push({ icon: '↺', text: x.title || x.url, sub: U.host(x.url), url: x.url }));
-  if (q[0] === '!') Object.keys(BANGS).filter(k => ('!' + k).startsWith(lq.split(' ')[0])).forEach(k => sugItems.push({ icon: '!', text: '!' + k + ' ' }));
+  if (/^[!！]/.test(q)) { const tok = q.slice(1).split(/[\s\u3000]/)[0].normalize('NFKC').toLowerCase(); Object.keys(BANGS).filter(k => k.startsWith(tok)).forEach(k => sugItems.push({ icon: '！', text: '！' + k + ' ' })); }
   sel = -1; drawSug();
 });
 $('#back').onclick = () => { try { active().wv.goBack(); } catch { } };

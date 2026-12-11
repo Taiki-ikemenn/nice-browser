@@ -12,9 +12,9 @@ export const keys = {
     return '';
   }
 };
-const j = async (url, opt) => { const r = await fetch(url, opt); if (!r.ok) { const t = await r.text().catch(() => ''); throw new Error(r.status + ' ' + t.slice(0, 160)); } return r.json(); };
-const setQ = (q) => { const i = $('#omni'); if (i) i.value = q || ''; };
-const loading = (el) => { el.replaceChildren(h('div', { class: 'empty' }, '読み込み中…')); };
+export const j = async (url, opt) => { const r = await fetch(url, opt); if (!r.ok) { const t = await r.text().catch(() => ''); throw new Error(r.status + ' ' + t.slice(0, 160)); } return r.json(); };
+export const setQ = (q) => { const i = $('#omni'); if (i) i.value = q || ''; };
+export const loading = (el) => { el.replaceChildren(h('div', { class: 'empty' }, '読み込み中…')); };
 
 /* ---------- ウェブ検索 ---------- */
 export function pageWeb(root, q) {
@@ -72,6 +72,13 @@ function viewImage(r) {
 /* ---------- AI (Gemini) ---------- */
 const chat = [];
 export async function gemini(userText, { sys = '', history = [], json = false } = {}) {
+  if (store.setting('aiProvider') !== 'gemini') {
+    const msgs = [...(sys ? [{ role: 'system', content: sys }] : []), ...history.map(m => ({ role: m.r === 'u' ? 'user' : 'assistant', content: m.t })), { role: 'user', content: userText }];
+    const d = await j('https://text.pollinations.ai/openai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openai', messages: msgs }) });
+    const t = d.choices?.[0]?.message?.content || '';
+    if (!t) throw new Error('回答が空でした');
+    return t;
+  }
   const key = await keys.need('gemini', 'Gemini APIキー', 'Google AI Studioで作ったAPIキー');
   if (!key) throw new Error('APIキーが未設定です');
   const model = store.setting('aiModel');
@@ -97,10 +104,10 @@ export function pageAI(root, q) {
     catch (e) { w.textContent = 'エラー: ' + e.message; w.classList.add('err'); }
   };
   inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send(); });
-  root.append(section('AI(Gemini)', h('div', { class: 'row sp' }, modeBox, h('button', { class: 'btn sm', onclick: () => { chat.length = 0; log.replaceChildren(); } }, '会話をリセット')), log,
+  root.append(section('AI', h('div', { class: 'row sp' }, modeBox, h('button', { class: 'btn sm', onclick: () => { chat.length = 0; log.replaceChildren(); } }, '会話をリセット')), log,
     h('div', { class: 'row', style: { marginTop: '.6rem', alignItems: 'stretch' } }, h('div', { style: { flex: 1 } }, inp), h('button', { class: 'btn primary', onclick: send }, '送信'))),
-    h('p', { class: 'muted small' }, 'APIキーはこの端末にだけ保存されます。(設定→APIキー)'));
-  if (q) { inp.value = q; send(); } else if (!keys.get('gemini')) keys.need('gemini', 'Gemini APIキー', 'Google AI Studioで作ったAPIキー');
+    h('p', { class: 'muted small' }, '既定は無料AI(キー不要)です。Geminiを使う場合は「設定」で切り替え、APIキーを入れます。'));
+  if (q) { inp.value = q; send(); } else if (store.setting('aiProvider') === 'gemini' && !keys.get('gemini')) keys.need('gemini', 'Gemini APIキー', 'Google AI Studioで作ったAPIキー');
 }
 
 /* ---------- マップ ---------- */

@@ -8,7 +8,7 @@ export const FB_CONFIG = {
   appId: "1:579819210756:web:7eba19a9d4c2ac7697cd51"
 };
 const FBV = '12.16.0';
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 export const IS_DESKTOP = !!(window.niceDesktop);
 
 /* ---------- utils ---------- */
@@ -46,7 +46,7 @@ export const ENGINES = {
   wikipedia: { name: 'Wikipedia', url: 'https://ja.wikipedia.org/w/index.php?search=%s' }
 };
 export const BANGS = { // 内部ページ
-  ai: '/ai', img: '/image', m: '/map', map: '/map', yt: '/video', w: '/wiki', n: '/news', tr: '/translate', wx: '/weather', web: '/web'
+  ai: '/ai', img: '/image', i: '/image', m: '/map', map: '/map', v: '/video', yt: '/video', w: '/wiki', n: '/news', tr: '/translate', wx: '/weather', web: '/web', t: '/tools'
 };
 export const BANG_EXT = {
   g: ENGINES.google.url, ddg: ENGINES.ddg.url, b: ENGINES.bing.url, y: ENGINES.yahoo.url,
@@ -57,11 +57,12 @@ export const BANG_EXT = {
 export function resolveInput(text, engineKey) {
   const t = (text || '').trim();
   if (!t) return null;
-  const bm = t.match(/^!(\w+)\s+(.*)$/);
+  // 先頭の「！」(全角)も「!」(半角)も同じ扱い。！の後ろの言葉は検索語になる
+  const bm = t.match(/^[!！]\s*([^\s\u3000!！]+)[\s\u3000]*(.*)$/);
   if (bm) {
-    const k = bm[1].toLowerCase();
-    if (BANGS[k]) return { kind: 'page', route: BANGS[k], q: bm[2] };
-    if (BANG_EXT[k]) return { kind: 'search', url: BANG_EXT[k].replace('%s', encodeURIComponent(bm[2])), q: bm[2] };
+    const k = bm[1].normalize('NFKC').toLowerCase(); const rest = bm[2].trim();
+    if (BANGS[k]) return { kind: 'page', route: BANGS[k], q: rest };
+    if (BANG_EXT[k] && rest) return { kind: 'search', url: BANG_EXT[k].replace('%s', encodeURIComponent(rest)), q: rest };
   }
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(t)) return { kind: 'url', url: t };
   if (/^(localhost|(\d{1,3}\.){3}\d{1,3})(:\d+)?(\/.*)?$/i.test(t)) return { kind: 'url', url: 'http://' + t };
@@ -73,7 +74,7 @@ export function resolveInput(text, engineKey) {
 
 /* ---------- store ---------- */
 export const DEFAULT_SETTINGS = {
-  theme: 'dark', accent: '#ff9f2d', engine: 'google', fontSize: 16, wallpaper: '', wallpaperKind: 'none',
+  theme: 'dark', accent: '#ff9f2d', engine: 'nice', aiProvider: 'free', fontSize: 16, wallpaper: '', wallpaperKind: 'none',
   widgets: { clock: true, weather: true, news: true, notes: true, todo: true, calendar: true, frequent: true, bookmarks: true, inbox: true },
   historyOn: true, historyDays: 90, syncOn: true, deviceName: '', lang: 'ja', showBookmarkBar: true,
   weatherCity: '東京', newsQuery: '', vaultLockMin: 15, aiModel: 'gemini-2.5-flash', cx: '',

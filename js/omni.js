@@ -16,7 +16,7 @@ export function voice(cb) {
   if (sr) { try { sr.stop(); } catch { } } sr = new SR(); sr.lang = 'ja-JP'; sr.onresult = (e) => cb(e.results[0][0].transcript); sr.onerror = () => { }; sr.start();
 }
 export function makeOmni({ big = false, id } = {}) {
-  const input = h('input', { id, type: 'search', placeholder: '検索 または URL を入力(!ai !img !yt !m !n !w !tr !wx)', autocomplete: 'off', enterkeyhint: 'search', 'aria-label': '検索' });
+  const input = h('input', { id, type: 'search', placeholder: '検索 または URL を入力(！ai ！img ！v ！m ！n ！w ！tr ！wx)', autocomplete: 'off', enterkeyhint: 'search', 'aria-label': '検索' });
   const sug = h('div', { class: 'sugg', style: { display: 'none' } });
   const eng = h('select', { 'aria-label': '検索エンジン', onchange: () => store.setSetting('engine', eng.value) }, [h('option', { value: 'nice', selected: store.setting('engine') === 'nice' }, 'このサイト'), ...Object.entries(ENGINES).map(([k, e]) => h('option', { value: k, selected: store.setting('engine') === k }, e.name))]);
   const mic = h('button', { class: 'mic', type: 'button', title: '音声検索', onclick: () => voice((t) => { input.value = t; go(t); }) }, '🎤');
@@ -27,12 +27,13 @@ export function makeOmni({ big = false, id } = {}) {
   const update = () => {
     const q = input.value.trim(); clearTimeout(tmr); if (!q) { hide(); return; }
     const lq = q.toLowerCase(); items = [];
-    if (q[0] === '!') Object.keys(BANGS).filter(k => ('!' + k).startsWith(lq.split(' ')[0])).forEach(k => items.push({ icon: '!', text: '!' + k + ' ', sub: BANGS[k].slice(1), value: '!' + k + ' ' }));
+    const isBang = /^[!！]/.test(q);
+    if (isBang) { const tok = q.slice(1).split(/[\s\u3000]/)[0].normalize('NFKC').toLowerCase(); Object.keys(BANGS).filter(k => k.startsWith(tok)).forEach(k => items.push({ icon: '！', text: '！' + k + ' ', sub: BANGS[k].slice(1), value: '！' + k + ' ' })); }
     store.live('bookmarks').filter(b => (b.title + b.url).toLowerCase().includes(lq)).slice(0, 3).forEach(b => items.push({ icon: '★', text: b.title || b.url, sub: U.host(b.url), url: b.url }));
     store.live('searches').filter(s => s.q.toLowerCase().includes(lq) && s.q !== q).sort((a, b) => b.ts - a.ts).slice(0, 4).forEach(s => items.push({ icon: '⏲', text: s.q }));
     store.liveHist().filter(x => (x.title + x.url).toLowerCase().includes(lq)).slice(-30).reverse().slice(0, 2).forEach(x => items.push({ icon: '↺', text: x.title || x.url, sub: U.host(x.url), url: x.url }));
     draw();
-    if (store.setting('searchSuggest') && q[0] !== '!' && q.length > 1) tmr = setTimeout(async () => {
+    if (store.setting('searchSuggest') && !isBang && q.length > 1) tmr = setTimeout(async () => {
       try { const r = await (await fetch('https://ja.wikipedia.org/w/api.php?action=opensearch&format=json&origin=*&limit=5&search=' + encodeURIComponent(q))).json(); if (input.value.trim() !== q) return; r[1].forEach(t => { if (!items.some(i => i.text === t)) items.push({ icon: '🔍', text: t }); }); draw(); } catch { }
     }, 250);
   };
