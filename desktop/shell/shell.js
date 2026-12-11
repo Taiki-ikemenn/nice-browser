@@ -1,5 +1,6 @@
 import '/js/icons.js';
 import { store, account, devices, vault, sync, resolveInput, U, LSX, onIncoming, BANGS } from '/js/core.js';
+import { gemini } from '/js/search.js';
 import { h, $, toast, modal, promptBox, confirmBox, copy, favImg } from '/js/ui.js';
 
 const NB = window.nbShell;
@@ -80,6 +81,7 @@ function wire(t, wv) {
 setInterval(() => { for (const t of tabs) { try { if (t.ready) { const a = t.wv.isCurrentlyAudible(); if (a !== t.audible) { t.audible = a; renderTabs(); } } } catch { } } }, 1500);
 
 function activate(id) {
+  setTimeout(() => { if (!aiPanel.hidden) aiDraw(); }, 0);
   activeId = id; for (const t of tabs) t.wv.classList.toggle('on', t.id === id);
   const t = active(); if (!t) return; updateToolbar(); updateAddr(); updateStar(); updateKey(); renderTabs(); NB.win.title((t.title || 'nice browser') + ' - nice browser');
   setTimeout(() => { if (!(t.url === home())) try { t.wv.focus(); } catch { } }, 30); closeFind(); saveTabs(); updateBlk();
@@ -114,6 +116,45 @@ function renderTabs() {
       h('button', { class: 'x', onmousedown: (e) => { e.stopPropagation(); closeTab(t.id); } }, '×'));
     return el;
   }));
+}
+
+
+/* ---------- AIアシスタント(いま見ているページを読んで答える) ---------- */
+const AI_PAGE_JS = `(()=>{const b=document.body;const full=b?b.innerText:'';const m=document.querySelector('meta[name=description]');return JSON.stringify({title:document.title,url:location.href,sel:String(getSelection()||'').slice(0,4000),desc:m?m.content:'',text:full.replace(/\\n{3,}/g,'\\n\\n').slice(0,14000),len:full.length})})()`;
+const aiPanel = h('div', { id: 'aipanel', hidden: true });
+document.body.append(aiPanel);
+let aiShare = LSX.get('nb.aiShare', true); let aiBusy = false;
+const aiMd = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/```([\s\S]*?)```/g, '<pre>$1</pre>').replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/^[ \t]*[-*] (.+)$/gm, '<li>$1</li>').replace(/(<li>[\s\S]*?<\/li>)(?!\s*<li>)/g, '<ul>$1</ul>').replace(/\n/g, '<br>').replace(/<br>(<\/?(ul|li|pre))/g, '$1').replace(/(<\/(ul|li|pre)>)<br>/g, '$1');
+function aiOpen(v) {
+  const on = v === undefined ? aiPanel.hidden : v; aiPanel.hidden = !on; document.body.classList.toggle('ai', on);
+  if (on) { document.documentElement.style.setProperty('--ct', $('#chrome').offsetHeight + 'px'); aiDraw(); }
+}
+function aiDraw() {
+  const t = active(); if (!t) return; t.ai = t.ai || [];
+  const log = h('div', { class: 'aiLog' }); const draw = () => { log.replaceChildren(...(t.ai.length ? t.ai.map(m => h('div', { class: 'aiMsg ' + (m.r === 'u' ? 'u' : 'a') }, m.r === 'u' ? h('span', m.t) : h('span', { html: aiMd(m.t) }))) : [h('p', { class: 'muted small', style: { padding: '.4rem' } }, 'いま開いているページの内容を読んで、質問に答えます。下のボタンか、自由な質問を入力してください。')])); log.scrollTop = log.scrollHeight; };
+  const inp = h('textarea', { rows: 2, placeholder: 'このページについて質問(Enterで送信 / Shift+Enterで改行)' });
+  const send = async (text) => {
+    text = (text || inp.value).trim(); if (!text || aiBusy) return; inp.value = ''; aiBusy = true;
+    t.ai.push({ r: 'u', t: text }); const wait = { r: 'a', t: '考え中…' }; t.ai.push(wait); draw();
+    try {
+      let ctx = ''; let pg = null;
+      if (aiShare && /^https?:/.test(t.url)) { try { pg = JSON.parse(await t.wv.executeJavaScript(AI_PAGE_JS)); } catch { } }
+      if (pg) ctx = '\n\n【いま見ているページ】\nタイトル: ' + pg.title + '\nURL: ' + pg.url + (pg.desc ? '\n説明: ' + pg.desc : '') + (pg.sel ? '\n\n【ユーザーが選択している文章】\n' + pg.sel : '') + '\n\n【ページの本文' + (pg.len > 14000 ? '(先頭14000文字まで)' : '') + '】\n' + pg.text;
+      const sys = 'あなたはブラウザに組み込まれたAIアシスタントです。日本語で、分かりやすく簡潔に答えてください。ページの情報が与えられたときは、それを根拠に答え、ページに書かれていないことは推測だと明示してください。' + (aiShare ? '' : '(ユーザーはページの内容を共有していません。ページについて聞かれたら、共有をオンにするよう伝えてください。)') + ctx;
+      const hist = t.ai.slice(0, -2).slice(-10);
+      wait.t = await gemini(text, { sys, history: hist });
+    } catch (e) { wait.t = 'エラー: ' + (e.message || e); }
+    aiBusy = false; if (active() === t) draw();
+  };
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+  const chip = (l, q) => h('button', { class: 'btn sm', onclick: () => send(q) }, l);
+  const share = h('input', { type: 'checkbox', checked: aiShare, onchange: () => { aiShare = share.checked; LSX.set('nb.aiShare', aiShare); } });
+  aiPanel.replaceChildren(
+    h('div', { class: 'aiHead' }, h('b', '✨ AIアシスタント'), h('span', { style: { flex: 1 } }), h('button', { class: 'tb sm', title: '会話を消す', onclick: () => { t.ai = []; draw(); } }, '↺'), h('button', { class: 'tb sm', title: '閉じる', onclick: () => aiOpen(false) }, '✕')),
+    h('label', { class: 'aiShare' }, share, h('span', 'ページの内容をAIに共有する'), h('span', { class: 'muted small' }, ' (本文を外部のAIに送ります)')),
+    h('div', { class: 'aiChips' }, chip('要約', 'このページを日本語で要約して。要点を箇条書きで。'), chip('要点を3つ', 'このページの大事なポイントを3つ教えて。'), chip('やさしく説明', 'このページの内容を、中学生にも分かるように説明して。'), chip('翻訳', 'このページの主要な内容を日本語に翻訳して。'), chip('選択部分を説明', '私が選択している文章を、分かりやすく説明して。')),
+    log, h('div', { class: 'aiIn' }, inp, h('button', { class: 'btn primary', onclick: () => send() }, '送信')));
+  draw(); setTimeout(() => inp.focus(), 50);
 }
 
 /* ---------- タブごとの音量・出力先 ---------- */
@@ -204,6 +245,7 @@ $('#newtab').onclick = () => newTab();
 $('#star').onclick = () => toggleStar();
 $('#tr').onclick = () => { const t = active(); if (t && /^https?:/.test(t.url) && !isHome(t.url)) load(t, 'https://translate.google.com/translate?sl=auto&tl=ja&u=' + encodeURIComponent(t.url)); else toast('このページは翻訳できません'); };
 $('#qr').onclick = () => showQR();
+$('#aibtn').onclick = () => aiOpen();
 $('#send').onclick = () => sendTab();
 $('#acct').onclick = () => openInternal('account');
 $('#dlb').onclick = (e) => dlMenu(e.currentTarget);
@@ -237,7 +279,7 @@ function mainMenu(el) {
   const t = active(); const zrow = h('div', { class: 'ztools' }, h('span', 'ズーム'), h('span', { class: 'row', style: { gap: '.3rem' } }, h('button', { class: 'btn sm', onclick: () => { zoom(-1); zl.textContent = zoomPct(t); } }, '−'), (window.zl = h('span', { style: { minWidth: '3.2rem', textAlign: 'center' } }, zoomPct(t))), h('button', { class: 'btn sm', onclick: () => { zoom(1); zl.textContent = zoomPct(t); } }, '+'), h('button', { class: 'btn sm', onclick: () => { zoom(0); zl.textContent = zoomPct(t); } }, 'リセット')));
   const zl = window.zl;
   popup([
-    { icon: '＋', label: '新しいタブ', r: 'Ctrl+T', fn: () => newTab() }, { icon: '🕶', label: '新しいプライベートウィンドウ', r: 'Ctrl+Shift+N', fn: () => NB.win.priv() }, { icon: '↩', label: '閉じたタブを開く', r: 'Ctrl+Shift+T', fn: restoreClosed, dis: !closed.length }, { icon: '⏲', label: '最近閉じたタブ…', fn: () => closedMenu(), dis: !closed.length }, { icon: '🔍', label: 'タブを検索', r: 'Ctrl+Shift+A', fn: tabSearch }, { sep: 1 },
+    { icon: '＋', label: '新しいタブ', r: 'Ctrl+T', fn: () => newTab() }, { icon: '🕶', label: '新しいプライベートウィンドウ', r: 'Ctrl+Shift+N', fn: () => NB.win.priv() }, { icon: '↩', label: '閉じたタブを開く', r: 'Ctrl+Shift+T', fn: restoreClosed, dis: !closed.length }, { icon: '⏲', label: '最近閉じたタブ…', fn: () => closedMenu(), dis: !closed.length }, { icon: '🔍', label: 'タブを検索', r: 'Ctrl+Shift+A', fn: tabSearch }, { icon: '✨', label: 'AIアシスタント', r: 'Ctrl+Shift+Y', fn: () => aiOpen() }, { sep: 1 },
     { icon: '★', label: 'ブックマーク', fn: () => openInternal('bookmarks') }, { icon: '⏲', label: '履歴', r: 'Ctrl+H', fn: () => openInternal('history') }, { icon: '🔑', label: 'パスワード', fn: () => openInternal('passwords') }, { icon: '⬇', label: 'ダウンロード', r: 'Ctrl+J', fn: () => openInternal('downloads') }, { icon: '📥', label: '他の端末から届いたページ', fn: () => openInternal('inbox') }, { sep: 1 },
     { node: zrow }, { sep: 1 },
     { icon: '🔎', label: 'ページ内を検索', r: 'Ctrl+F', fn: openFind }, { icon: '📖', label: 'リーダーモード', fn: readerMode }, { icon: '🌐', label: 'このページを翻訳', fn: () => $('#tr').click() }, { icon: '🖨', label: '印刷', r: 'Ctrl+P', fn: () => t && NB.page.print(t.wv.getWebContentsId()) }, { icon: '📄', label: 'PDFとして保存', fn: () => savePdf() }, { icon: '📷', label: 'スクリーンショットを保存', fn: () => shot() }, { icon: '📋', label: 'スクリーンショットをコピー', fn: async () => { t && await NB.page.copyshot(t.wv.getWebContentsId()); toast('コピーしました'); } },
@@ -331,7 +373,7 @@ function handleKey(k) {
   const c = k.ctrl, s = k.shift, a = k.alt, key = k.key.length === 1 ? k.key.toLowerCase() : k.key;
   if (c && key === 't' && !s) newTab(); else if (c && key === 't' && s) restoreClosed();
   else if (c && key === 'w') { const t = active(); t && closeTab(t.id); } else if (c && key === 'l' || key === 'F6') { urlI.focus(); urlI.select(); }
-  else if ((c && key === 'r') || key === 'F5') { $('#reload').click(); } else if (c && key === 'd') toggleStar(); else if (c && key === 'f') openFind(); else if (c && key === 'p') { const t = active(); t && NB.page.print(t.wv.getWebContentsId()); }
+  else if ((c && key === 'r') || key === 'F5') { $('#reload').click(); } else if (c && s && key === 'y') aiOpen(); else if (c && key === 'd') toggleStar(); else if (c && key === 'f') openFind(); else if (c && key === 'p') { const t = active(); t && NB.page.print(t.wv.getWebContentsId()); }
   else if (c && key === 'n' && s) NB.win.priv(); else if (c && key === 'j') openInternal('downloads'); else if (c && key === 'h') openInternal('history'); else if (c && key === 'u') { const t = active(); t && /^https?:/.test(t.url) && NB.page.source(t.url); }
   else if (c && (key === '+' || key === '=')) zoom(1); else if (c && key === '-') zoom(-1); else if (c && key === '0') zoom(0);
   else if (key === 'F11') NB.win.fullscreen(); else if (key === 'F12') { const t = active(); t && NB.page.devtools(t.wv.getWebContentsId()); }

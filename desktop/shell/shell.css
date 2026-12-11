@@ -47,3 +47,14 @@ body.priv #chrome{background:#241c38}body.priv #tabstrip{background:#1d1630}
 .chip.ok{border-color:var(--ok)}
 .tab .tt{pointer-events:none}
 [hidden]{display:none!important}
+
+body.ai #views{margin-right:380px}
+#aipanel{position:fixed;right:0;bottom:0;top:var(--ct,110px);width:380px;background:var(--bg2);border-left:1px solid var(--line);display:flex;flex-direction:column;z-index:20;user-select:text}
+.aiHead{display:flex;align-items:center;gap:.3rem;padding:.55rem .7rem;border-bottom:1px solid var(--line)}
+.aiShare{display:flex;align-items:center;gap:.4rem;padding:.4rem .7rem;font-size:.85rem;flex-wrap:wrap}
+.aiChips{display:flex;gap:.3rem;flex-wrap:wrap;padding:0 .7rem .5rem}
+.aiLog{flex:1;overflow:auto;padding:.4rem .7rem;display:flex;flex-direction:column;gap:.5rem}
+.aiMsg{max-width:92%;padding:.5rem .7rem;border-radius:12px;line-height:1.55;font-size:.92rem;word-break:break-word}
+.aiMsg.u{align-self:flex-end;background:var(--ac);color:#1a1000}.aiMsg.a{align-self:flex-start;background:var(--bg3)}
+.aiMsg ul{margin:.3rem 0;padding-left:1.2rem}.aiMsg pre{white-space:pre-wrap;background:#0004;padding:.4rem;border-radius:8px}
+.aiIn{display:flex;gap:.4rem;padding:.6rem;border-top:1px solid var(--line)}.aiIn textarea{flex:1;resize:none}

@@ -106,7 +106,7 @@ export const EMOJI = {
   '👤': 'user', '🔑': 'key', '🔒': 'lock', '🛡': 'shield', '📤': 'send', '📥': 'inbox', '📨': 'inbox', '⬇': 'download', '⚙': 'settings', '🔍': 'search', '🔎': 'search', '🎤': 'mic', '📁': 'folder',
   '★': 'star-fill', '☆': 'star', '⏲': 'history', '↺': 'history', '🌐': 'globe', '🖥': 'monitor', '📱': 'phone', '📡': 'signal', '🕶': 'incognito', '🔇': 'mute', '🔊': 'volume', '🖨': 'print', '📷': 'camera',
   '📄': 'doc', '📋': 'clipboard', '📖': 'book', '🌙': 'moon', '⛶': 'expand', '⚠': 'alert', '⇥': 'tab', '↩': 'undo', '🛠': 'wrench', '☀': 'sun', '⛅': 'cloud-sun', '☁': 'cloud', '🌫': 'fog', '☂': 'rain',
-  '❄': 'snow', '⚡': 'bolt', '✎': 'edit', '✕': 'close', '✓': 'check', '◀': 'back', '▶': 'forward', '▲': 'up', '▼': 'down', '⌂': 'home', '⟳': 'reload', '⋮': 'dots', '＋': 'plus', 'ℹ': 'info', '◻': 'square'
+  '❄': 'snow', '⚡': 'bolt', '✎': 'edit', '✕': 'close', '✓': 'check', '◀': 'back', '▶': 'forward', '▲': 'up', '▼': 'down', '⌂': 'home', '✨': 'sparkle', '⟳': 'reload', '⋮': 'dots', '＋': 'plus', 'ℹ': 'info', '◻': 'square'
 };
 const NS = 'http://www.w3.org/2000/svg';
 export function icon(name, cls = '') {
