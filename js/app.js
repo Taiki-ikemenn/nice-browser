@@ -1,3 +1,4 @@
+import { icon } from './icons.js';
 import { store, account, sync, devices, onIncoming, vault, U, IS_DESKTOP, VERSION } from './core.js';
 import { h, $, toast, favImg } from './ui.js';
 import { makeOmni } from './omni.js';
@@ -13,6 +14,7 @@ const ROUTES = {
   '/': ['ホーム', pageHome], '/web': ['ナイス検索', pageWeb], '/image': ['画像', pageImage], '/ai': ['AI', pageAI], '/map': ['マップ', pageMap], '/video': ['動画', pageVideo], '/wiki': ['Wikipedia', pageWiki], '/news': ['ニュース', pageNews], '/weather': ['天気', pageWeather], '/translate': ['翻訳', pageTranslate], '/tools': ['ツール', pageTools],
   '/bookmarks': ['ブックマーク', pageBookmarks], '/history': ['履歴', pageHistory], '/passwords': ['パスワード', pagePasswords], '/inbox': ['端末へ送る', pageInbox], '/downloads': ['ダウンロード', pageDownloads], '/account': ['アカウント', pageAccount], '/settings': ['設定', pageSettings], '/google': ['Google検索', pageGoogle], '/install': ['アプリをインストール', pageInstall], '/about': ['このアプリ', pageAbout]
 };
+const NAVIC = { '/': 'home', '/web': 'search', '/google': 'globe', '/image': 'image', '/ai': 'sparkle', '/map': 'map', '/video': 'video', '/wiki': 'book', '/news': 'news', '/weather': 'cloud-sun', '/translate': 'translate', '/tools': 'wrench', '/bookmarks': 'star', '/history': 'history', '/passwords': 'key', '/inbox': 'inbox', '/downloads': 'download', '/install': 'monitor', '/settings': 'settings' };
 const NAV1 = ['/', '/web', '/google', '/image', '/ai', '/map', '/video', '/wiki', '/news', '/weather', '/translate', '/tools'];
 const NAV2 = ['/bookmarks', '/history', '/passwords', '/inbox', ...(IS_DESKTOP ? ['/downloads'] : ['/install']), '/settings'];
 const GRADS = { grad1: 'linear-gradient(135deg,#0f2027,#203a43 45%,#2c5364)', grad2: 'linear-gradient(135deg,#41295a,#c0392b 60%,#f39c12)', grad3: 'linear-gradient(160deg,#000428,#004e92)' };
@@ -36,8 +38,8 @@ const header = h('header', { class: 'top' }, h('div', { class: 'bar' }, h('a', {
 app.append(header, view);
 
 function drawNav(path) {
-  const a = (p) => h('a', { href: '#' + p, class: p === path ? 'on' : '' }, ROUTES[p][0], p === '/inbox' ? badge() : null);
-  nav.replaceChildren(...NAV1.map(a), h('span', { class: 'sp' }), ...NAV2.map(a), h('a', { href: '#/about', class: path === '/about' ? 'on' : '' }, '?'));
+  const a = (p) => h('a', { href: '#' + p, class: p === path ? 'on' : '' }, icon(NAVIC[p] || 'square'), ROUTES[p][0], p === '/inbox' ? badge() : null);
+  nav.replaceChildren(...NAV1.map(a), h('span', { class: 'sp' }), ...NAV2.map(a), h('a', { href: '#/about', class: path === '/about' ? 'on' : '' }, icon('info')));
 }
 function badge() { const n = devices.inbox().filter(x => !x.read).length; return n ? h('span', { class: 'badge' }, n) : null; }
 function drawBM() {

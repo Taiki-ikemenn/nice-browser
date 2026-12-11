@@ -1,3 +1,4 @@
+import '/js/icons.js';
 import { store, account, devices, vault, sync, resolveInput, U, LSX, onIncoming, BANGS } from '/js/core.js';
 import { h, $, toast, modal, promptBox, confirmBox, copy, favImg } from '/js/ui.js';
 
