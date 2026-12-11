@@ -51,7 +51,7 @@ function applyTabCfg(t) { if (!t.ready) return; try { t.wv.setUserAgent(cfg.uaMo
 const DARK_CSS = 'html{filter:invert(1) hue-rotate(180deg)!important;background:#fff}img,video,canvas,picture,svg,iframe{filter:invert(1) hue-rotate(180deg)!important}';
 function wire(t, wv) {
   const up = () => { try { t.canBack = wv.canGoBack(); t.canFwd = wv.canGoForward(); } catch { } if (t.id === activeId) updateToolbar(); renderTabs(); };
-  wv.addEventListener('dom-ready', () => { t.ready = true; try { if (t.zoom) wv.setZoomLevel(t.zoom); if (cfg.forceDark && !isHome(wv.getURL())) wv.insertCSS(DARK_CSS); } catch { } up(); });
+  wv.addEventListener('dom-ready', () => { t.ready = true; try { if (t.zoom) wv.setZoomLevel(t.zoom); if (cfg.forceDark && !isHome(wv.getURL())) wv.insertCSS(DARK_CSS); } catch { } applyAudio(t); up(); });
   wv.addEventListener('did-start-loading', () => { t.loading = true; up(); });
   wv.addEventListener('did-stop-loading', () => { t.loading = false; up(); });
   wv.addEventListener('page-title-updated', (e) => { t.title = e.title; if (!PRIV && !isHome(t.url) && /^https?:/.test(t.url)) store.setHistoryTitle(t.url, e.title); if (t.id === activeId) NB.win.title(e.title + ' - nice browser'); renderTabs(); });
@@ -107,10 +107,41 @@ function renderTabs() {
     return el;
   }));
 }
+
+/* ---------- タブごとの音量・出力先 ---------- */
+const AUDIO_JS = `(()=>{if(!window.__nbA){const A=window.__nbA={vol:1,sinkId:'',sinkLabel:'',store:new WeakMap(),ctxs:new Set()};
+const P=HTMLMediaElement.prototype,D=Object.getOwnPropertyDescriptor(P,'volume');
+Object.defineProperty(P,'volume',{configurable:true,get(){return A.store.has(this)?A.store.get(this):D.get.call(this)},set(v){A.store.set(this,v);D.set.call(this,Math.max(0,Math.min(1,v*A.vol)))}});
+const AC=window.AudioContext||window.webkitAudioContext;
+if(AC){const oc=AudioNode.prototype.connect;AudioNode.prototype.connect=function(t,...r){if(t instanceof AudioDestinationNode&&t.context.__nbG)t=t.context.__nbG;return oc.call(this,t,...r)};
+const N=function(...a){const c=new AC(...a);try{const g=c.createGain();g.gain.value=A.vol;oc.call(g,c.destination);c.__nbG=g;A.ctxs.add(c);A.sinkCtx(c)}catch{}return c};N.prototype=AC.prototype;window.AudioContext=N;window.webkitAudioContext=N}
+A.pick=async()=>{if(!A.sinkId&&!A.sinkLabel)return'';try{const l=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput');const m=l.find(d=>A.sinkLabel&&d.label===A.sinkLabel)||l.find(d=>d.deviceId===A.sinkId);return m?m.deviceId:''}catch{return''}};
+A.sinkOne=async(e)=>{try{const id=await A.pick();if(e.setSinkId)await e.setSinkId(id)}catch{}};
+A.sinkCtx=(c)=>A.sinkOne(c);
+const pl=P.play;P.play=function(){A.sinkOne(this);return pl.apply(this,arguments)};
+A.prev=1;
+A.set=(vol,id,label)=>{const pv=A.prev||1;A.vol=vol;A.sinkId=id||'';A.sinkLabel=label||'';document.querySelectorAll('audio,video').forEach(e=>{if(!A.store.has(e))A.store.set(e,A.prev>0?Math.min(1,D.get.call(e)/pv):1);D.set.call(e,Math.max(0,Math.min(1,A.store.get(e)*vol)));A.sinkOne(e)});A.ctxs.forEach(c=>{try{c.__nbG.gain.value=vol;A.sinkCtx(c)}catch{}});A.prev=vol};
+A.list=async()=>{try{return(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput').map(d=>({id:d.deviceId,label:d.label}))}catch{return[]}};}
+return 1})()`;
+function applyAudio(t) { try { if (!t || !t.wv || !t.ready || !/^https?:/.test(t.wv.getURL())) return; if ((t.vol === undefined || t.vol === 1) && !t.sinkId && !t.sinkLabel) return; t.wv.executeJavaScript(AUDIO_JS + ';__nbA.set(' + (t.vol === undefined ? 1 : t.vol) + ',' + JSON.stringify(t.sinkId || '') + ',' + JSON.stringify(t.sinkLabel || '') + ')').catch(() => { }); } catch { } }
+async function audioDialog(t) {
+  t = t || active(); if (!t || !t.wv || !/^https?:/.test(t.url)) return toast('このページでは音量を変えられません');
+  let devs = []; try { await t.wv.executeJavaScript(AUDIO_JS); devs = await t.wv.executeJavaScript('__nbA.list()'); } catch { }
+  const vol = Math.round((t.vol === undefined ? 1 : t.vol) * 100);
+  const num = h('b', vol + '%'); const rng = h('input', { type: 'range', min: 0, max: 100, step: 1, value: vol, style: { width: '100%' } });
+  rng.addEventListener('input', () => { t.vol = rng.value / 100; num.textContent = rng.value + '%'; applyAudio2(t); });
+  const applyAudio2 = (x) => { try { x.wv.executeJavaScript(AUDIO_JS + ';__nbA.set(' + (x.vol === undefined ? 1 : x.vol) + ',' + JSON.stringify(x.sinkId || '') + ',' + JSON.stringify(x.sinkLabel || '') + ')').catch(() => { }); } catch { } };
+  const list = h('div', { class: 'list' });
+  const rows = [{ id: '', label: '既定のデバイス' }, ...devs.filter(d => d.id !== 'default' && d.id !== 'communications').map((d, i) => ({ id: d.id, label: d.label || ('出力デバイス ' + (i + 1)) }))];
+  const draw = () => list.replaceChildren(...rows.map(d => h('label', { class: 'row', style: { gap: '.6rem', padding: '.35rem 0', cursor: 'pointer' } }, h('input', { type: 'radio', name: 'nbsink', checked: (t.sinkId || '') === d.id, onchange: () => { t.sinkId = d.id; t.sinkLabel = d.id ? d.label : ''; applyAudio2(t); draw(); } }), h('span', d.label))));
+  draw();
+  const mute = h('button', { class: 'btn sm', onclick: () => { toggleMute(t); mute.textContent = t.muted ? 'ミュート解除' : 'ミュート'; } }, t.muted ? 'ミュート解除' : 'ミュート');
+  await modal('このタブの音量と出力先', h('div', {}, h('p', { class: 'muted small' }, (t.title || U.host(t.url)) + ' の音だけを変えます。他のタブには影響しません。'), h('div', { class: 'row sp' }, h('span', '音量'), num), rng, h('div', { class: 'row' }, mute), h('p', { style: { marginTop: '.8rem' } }, h('b', '音の出力先')), list, h('p', { class: 'muted small' }, 'ページを開き直しても、このタブでは設定が保たれます。')), [{ label: '閉じる', cls: 'primary' }]);
+}
 function toggleMute(t) { t = t || active(); if (!t) return; t.muted = !t.muted; try { t.wv.setAudioMuted(t.muted); } catch { } renderTabs(); }
 function tabMenu(t, x, y) {
   popup([{ label: '新しいタブ', fn: () => newTab(null, { after: t.id }) }, { label: '再読み込み', fn: () => { try { t.wv.reload(); } catch { } } }, { label: 'タブを複製', fn: () => newTab(t.url, { after: t.id }) }, { label: t.pinned ? 'ピン留めを解除' : 'タブをピン留め', fn: () => { t.pinned = !t.pinned; if (t.pinned) { const i = tabs.indexOf(t); tabs.splice(i, 1); tabs.splice(tabs.filter(z => z.pinned).length, 0, t); } renderTabs(); saveTabs(); } },
-  { label: t.muted ? 'タブのミュートを解除' : 'タブをミュート', fn: () => toggleMute(t) }, { sep: 1 }, { label: 'このタブを他の端末へ送る', fn: () => sendTab(t) }, { label: 'ブックマークに追加', fn: () => toggleStar(t) }, { sep: 1 }, { label: 'ほかのタブを閉じる', fn: () => tabs.filter(z => z !== t && !z.pinned).forEach(z => closeTab(z.id)) }, { label: '右側のタブを閉じる', fn: () => tabs.slice(tabs.indexOf(t) + 1).forEach(z => closeTab(z.id)) }, { label: '閉じる', fn: () => closeTab(t.id) }], { x, y });
+  { label: t.muted ? 'タブのミュートを解除' : 'タブをミュート', fn: () => toggleMute(t) }, { label: '音量・出力先…', fn: () => audioDialog(t) }, { sep: 1 }, { label: 'このタブを他の端末へ送る', fn: () => sendTab(t) }, { label: 'ブックマークに追加', fn: () => toggleStar(t) }, { sep: 1 }, { label: 'ほかのタブを閉じる', fn: () => tabs.filter(z => z !== t && !z.pinned).forEach(z => closeTab(z.id)) }, { label: '右側のタブを閉じる', fn: () => tabs.slice(tabs.indexOf(t) + 1).forEach(z => closeTab(z.id)) }, { label: '閉じる', fn: () => closeTab(t.id) }], { x, y });
 }
 
 /* ---------- ツールバー・アドレス ---------- */
@@ -202,7 +233,7 @@ function mainMenu(el) {
     { icon: '★', label: 'ブックマーク', fn: () => openInternal('bookmarks') }, { icon: '⏲', label: '履歴', r: 'Ctrl+H', fn: () => openInternal('history') }, { icon: '🔑', label: 'パスワード', fn: () => openInternal('passwords') }, { icon: '⬇', label: 'ダウンロード', r: 'Ctrl+J', fn: () => openInternal('downloads') }, { icon: '📥', label: '他の端末から届いたページ', fn: () => openInternal('inbox') }, { sep: 1 },
     { node: zrow }, { sep: 1 },
     { icon: '🔎', label: 'ページ内を検索', r: 'Ctrl+F', fn: openFind }, { icon: '📖', label: 'リーダーモード', fn: readerMode }, { icon: '🌐', label: 'このページを翻訳', fn: () => $('#tr').click() }, { icon: '🖨', label: '印刷', r: 'Ctrl+P', fn: () => t && NB.page.print(t.wv.getWebContentsId()) }, { icon: '📄', label: 'PDFとして保存', fn: () => savePdf() }, { icon: '📷', label: 'スクリーンショットを保存', fn: () => shot() }, { icon: '📋', label: 'スクリーンショットをコピー', fn: async () => { t && await NB.page.copyshot(t.wv.getWebContentsId()); toast('コピーしました'); } },
-    { icon: '🔇', label: t && t.muted ? 'タブのミュートを解除' : 'このタブをミュート', fn: () => toggleMute(t) }, { icon: '📱', label: cfg.uaMobile ? 'PC版サイトの表示に戻す' : 'スマホ版サイトで表示', fn: async () => { await NB.cfg.set({ uaMobile: !cfg.uaMobile }); t.wv.reload(); } }, { icon: '🌙', label: cfg.forceDark ? 'ダークモード(強制)をオフ' : 'ダークモード(強制)をオン', fn: async () => { await NB.cfg.set({ forceDark: !cfg.forceDark }); toast('再読み込みで反映されます'); } }, { icon: '🛡', label: cfg.adblock ? '広告ブロックをオフ' : '広告ブロックをオン', fn: async () => { await NB.cfg.set({ adblock: !cfg.adblock }); t.wv.reload(); } }, { sep: 1 },
+    { icon: '🔇', label: t && t.muted ? 'タブのミュートを解除' : 'このタブをミュート', fn: () => toggleMute(t) }, { icon: '🔊', label: 'このタブの音量・出力先…', fn: () => audioDialog(t) }, { icon: '📱', label: cfg.uaMobile ? 'PC版サイトの表示に戻す' : 'スマホ版サイトで表示', fn: async () => { await NB.cfg.set({ uaMobile: !cfg.uaMobile }); t.wv.reload(); } }, { icon: '🌙', label: cfg.forceDark ? 'ダークモード(強制)をオフ' : 'ダークモード(強制)をオン', fn: async () => { await NB.cfg.set({ forceDark: !cfg.forceDark }); toast('再読み込みで反映されます'); } }, { icon: '🛡', label: cfg.adblock ? '広告ブロックをオフ' : '広告ブロックをオン', fn: async () => { await NB.cfg.set({ adblock: !cfg.adblock }); t.wv.reload(); } }, { sep: 1 },
     { icon: '</>', label: 'ページのソースを表示', r: 'Ctrl+U', fn: () => t && /^https?:/.test(t.url) && NB.page.source(t.url) }, { icon: '🛠', label: '開発者ツール', r: 'F12', fn: () => t && NB.page.devtools(t.wv.getWebContentsId()) }, { icon: '⛶', label: '全画面', r: 'F11', fn: () => NB.win.fullscreen() }, { sep: 1 },
     { icon: '⚙', label: '設定', fn: () => openInternal('settings') }, { icon: '⟳', label: 'アップデートを確認', fn: async () => { const ok = await NB.update.check(); banner('update', [h('span', ok ? '更新を確認しています…' : 'この版は自動更新に対応していません。サイトの「アプリをインストール」から最新版を入れてください。'), h('button', { class: 'tb', onclick: () => closeBannerFor('update', true) }, '閉じる')]); clearTimeout(banner._t); } }, { icon: 'ℹ', label: 'nice browser について', fn: () => openInternal('about') }, { icon: '✕', label: 'ウィンドウを閉じる', fn: () => NB.win.close() }
   ], { el });

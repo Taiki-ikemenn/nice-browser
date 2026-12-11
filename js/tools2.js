@@ -113,8 +113,23 @@ function dispcheck(box) {
   box.append(h('p', 'タップするたびに画面全体が単色に切り替わります。ドット抜けや焼き付きの確認に使えます(最後でもう一度タップすると戻ります)。'), row(btn('始める', go, 'primary')));
 }
 
+
+function audioout(box) {
+  const note = h('p', { class: 'muted small' }, 'ブラウザの仕様で、他のタブの音は変えられません。このサイト(と、PCアプリの各タブ)の音量・出力先を試せます。PCアプリでは、タブの右クリック「音量・出力先」で、タブごとに変えられます。');
+  const vol = h('input', { type: 'range', min: 0, max: 100, value: 60 }); const vn = h('b', '60%');
+  const sel = h('select'); const a = new Audio(); a.loop = true;
+  const AC = window.AudioContext || window.webkitAudioContext; let ctx = null, osc = null, g = null;
+  const set = () => { vn.textContent = vol.value + '%'; if (g) g.gain.value = vol.value / 100 * 0.3; };
+  vol.oninput = set;
+  const load = async () => { try { try { const st = await navigator.mediaDevices.getUserMedia({ audio: true }); st.getTracks().forEach(t => t.stop()); } catch { } const l = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput'); sel.replaceChildren(...l.map((d, i) => h('option', { value: d.deviceId }, d.label || '出力デバイス ' + (i + 1)))); if (!l.length) sel.replaceChildren(h('option', '見つかりません')); } catch (e) { toast('デバイスを取得できません'); } };
+  sel.onchange = async () => { try { if (ctx && ctx.setSinkId) await ctx.setSinkId(sel.value); toast('出力先を変えました'); } catch (e) { toast('このブラウザでは出力先を変えられません'); } };
+  const stop = () => { try { osc && osc.stop(); } catch { } osc = null; };
+  const play = async () => { if (!AC) return toast('音を出せません'); stop(); if (!ctx) { ctx = new AC(); g = ctx.createGain(); g.connect(ctx.destination); } if (sel.value && ctx.setSinkId) { try { await ctx.setSinkId(sel.value); } catch { } } await ctx.resume(); osc = ctx.createOscillator(); osc.frequency.value = 440; osc.connect(g); set(); osc.start(); setTimeout(stop, 1500); };
+  box.append(note, lab('出力先', sel), btn('デバイスを読み込む', load), lab('音量', h('div', { class: 'row' }, vol, vn)), row(btn('テスト音を鳴らす', play, 'primary'), btn('止める', stop)));
+  load();
+}
 export const EXTRA = [
   ['tax', '消費税', tax], ['bmi', 'BMI', bmi], ['loan', 'ローン計算', loan], ['percent', '割合計算', percent], ['worktime', '勤務時間・日給', worktime], ['sleep', '睡眠時刻', sleepcalc], ['kanji', '漢数字変換', kanji],
   ['diff', 'テキスト差分', diff], ['regex', '正規表現テスト', regex], ['kana', 'ひらがな⇔カタカナ', kana], ['csv', 'CSV表・JSON', csv], ['uuid', 'UUID生成', uuid], ['stamp', 'UNIX時間', stamp],
-  ['imgconv', '画像変換・圧縮', imgconv], ['speech', '音声入力・読み上げ', speech], ['disp', 'ディスプレイ確認', dispcheck]
+  ['imgconv', '画像変換・圧縮', imgconv], ['speech', '音声入力・読み上げ', speech], ['disp', 'ディスプレイ確認', dispcheck], ['audioout', '音量・出力先', audioout]
 ];
