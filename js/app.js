@@ -15,7 +15,7 @@ const ROUTES = {
   '/': ['ホーム', pageHome], '/web': ['ナイス検索', pageWeb], '/image': ['画像', pageImage], '/ai': ['AI', pageAI], '/map': ['マップ', pageMap], '/video': ['動画', pageVideo], '/wiki': ['Wikipedia', pageWiki], '/news': ['ニュース', pageNews], '/weather': ['天気', pageWeather], '/translate': ['翻訳', pageTranslate], '/tools': ['ツール', pageTools],
   '/bookmarks': ['ブックマーク', pageBookmarks], '/history': ['履歴', pageHistory], '/passwords': ['パスワード', pagePasswords], '/inbox': ['端末へ送る', pageInbox], '/downloads': ['ダウンロード', pageDownloads], '/account': ['アカウント', pageAccount], '/settings': ['設定', pageSettings], '/google': ['Google検索', pageGoogle], '/install': ['アプリをインストール', pageInstall], '/about': ['このアプリ', pageAbout]
 };
-function pageDesktopLogin() {
+function pageDesktopLogin(view) {
   const q = new URLSearchParams((location.hash.split('?')[1]) || ''); const port = q.get('port'), state = q.get('state');
   const msg = h('p', { class: 'muted' }, 'PCアプリのログインを、Googleアカウントで行います。');
   const btn = h('button', { class: 'btn primary', onclick: async () => {
@@ -24,7 +24,7 @@ function pageDesktopLogin() {
       msg.textContent = 'ログインできました。PCアプリに戻ってください。このページは閉じて大丈夫です。'; btn.hidden = true;
     } catch (e) { msg.textContent = account.friendly(e); } } }, 'Googleでログイン');
   if (!port || !state) { msg.textContent = 'PCアプリの「Googleでログイン」ボタンから開いてください。'; btn.hidden = true; }
-  return h('section', { class: 'card' }, h('h2', 'PCアプリのログイン'), msg, btn);
+  view.append(h('section', { class: 'card' }, h('h2', 'PCアプリのログイン'), msg, btn));
 }
 const NAVIC = { '/': 'home', '/web': 'search', '/google': 'globe', '/image': 'image', '/ai': 'sparkle', '/map': 'map', '/video': 'video', '/wiki': 'book', '/news': 'news', '/weather': 'cloud-sun', '/translate': 'translate', '/tools': 'wrench', '/bookmarks': 'star', '/history': 'history', '/passwords': 'key', '/inbox': 'inbox', '/downloads': 'download', '/install': 'monitor', '/settings': 'settings' };
 const NAV1 = ['/', '/web', '/google', '/image', '/ai', '/map', '/video', '/wiki', '/news', '/weather', '/translate', '/tools'];
