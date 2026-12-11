@@ -62,7 +62,7 @@
     "provider": "github",
     "owner": "Taiki-ikemenn",
     "repo": "nice-browser",
-    "releaseType": "release"
+    "releaseType": "draft"
    }
   ]
  }
