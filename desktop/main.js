@@ -13,7 +13,7 @@ const DATA = () => app.getPath('userData');
 const CFG_FILE = () => path.join(DATA(), 'config.json');
 const DL_FILE = () => path.join(DATA(), 'downloads.json');
 
-const DEF = { downloadDir: '', askDownload: false, adblock: true, restoreTabs: true, forceDark: false, home: '', uaMobile: false, tabs: [], bounds: { width: 1360, height: 860 }, maximized: false };
+const DEF = { downloadDir: '', askDownload: false, adblock: true, restoreTabs: true, forceDark: false, home: '', uaMobile: false, tabs: [], closedTabs: [], bounds: { width: 1360, height: 860 }, maximized: false };
 let cfg = Object.assign({}, DEF);
 try { cfg = Object.assign({}, DEF, JSON.parse(fs.readFileSync(CFG_FILE(), 'utf8'))); } catch { }
 const saveCfg = () => { try { fs.mkdirSync(DATA(), { recursive: true }); fs.writeFileSync(CFG_FILE(), JSON.stringify(cfg, null, 1)); } catch (e) { console.error(e); } };
@@ -144,7 +144,7 @@ app.on('web-contents-created', (ev, wc) => {
 /* ---- IPC ---- */
 ipcMain.on('home-origin', (e) => { e.returnValue = ORIGIN; });
 ipcMain.handle('cfg:get', (e) => { if (!trusted(e)) return {}; return cfg; });
-ipcMain.handle('cfg:set', (e, patch) => { if (!trusted(e)) return; const allowed = ['downloadDir', 'askDownload', 'adblock', 'restoreTabs', 'forceDark', 'home', 'uaMobile']; for (const k of allowed) if (k in patch) cfg[k] = patch[k]; saveCfg(); sendShell('cfg', cfg); return cfg; });
+ipcMain.handle('cfg:set', (e, patch) => { if (!trusted(e)) return; const allowed = ['downloadDir', 'askDownload', 'adblock', 'restoreTabs', 'forceDark', 'home', 'uaMobile', 'closedTabs']; for (const k of allowed) if (k in patch) cfg[k] = patch[k]; saveCfg(); sendShell('cfg', cfg); return cfg; });
 ipcMain.handle('cfg:tabs', (e, tabs) => { if (!trusted(e)) return; cfg.tabs = tabs; saveCfg(); });
 ipcMain.handle('folder:choose', async (e) => { if (!trusted(e)) return ''; const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender.hostWebContents || e.sender) || undefined, { properties: ['openDirectory', 'createDirectory'], defaultPath: cfg.downloadDir || app.getPath('downloads') }); return r.canceled ? '' : r.filePaths[0]; });
 ipcMain.handle('dl:list', (e) => trusted(e) ? dls : []);

@@ -25,10 +25,11 @@ account.init();
 account.onUser((u) => { $('#acct').textContent = u ? '👤' : '👤'; $('#acct').title = u ? (u.displayName || u.email) + ' でログイン中' : 'ログイン'; $('#acct').classList.toggle('on', !!u); });
 
 /* ---------- タブ ---------- */
-const tabs = []; let activeId = null; let seq = 0; const closed = [];
+const tabs = []; let activeId = null; let seq = 0; const closed = Array.isArray(cfg.closedTabs) ? cfg.closedTabs.filter(x => x && x.url).slice(-30) : [];
 const views = $('#views'); const tabsEl = $('#tabs');
 const active = () => tabs.find(t => t.id === activeId);
 const isHome = (u) => u && (u === ORIGIN || u.startsWith(ORIGIN + '/'));
+const isTopHome = (u) => !u || u === home() || u === ORIGIN || u === ORIGIN + '/' || u === ORIGIN + '/#/' || u === ORIGIN + '/#';
 const isErrPage = (u) => u && u.startsWith('data:text/html;charset=utf-8,%3C!--nberr--%3E');
 
 function newTab(url, o = {}) {
@@ -85,13 +86,20 @@ function activate(id) {
 }
 function closeTab(id, force) {
   const i = tabs.findIndex(t => t.id === id); if (i < 0) return; const t = tabs[i];
-  if (!PRIV && t.url && !isErrPage(t.url) && !(isHome(t.url) && t.url === home() && false)) closed.push({ url: t.errUrl || t.url, pinned: t.pinned });
+  if (!PRIV && t.url && !isErrPage(t.url) && !isTopHome(t.url)) { closed.push({ url: t.errUrl || t.url, title: t.title || '', pinned: t.pinned }); while (closed.length > 30) closed.shift(); saveClosed(); }
   t.wv.remove(); tabs.splice(i, 1); closeBannerFor(id, true);
   if (!tabs.length) { if (PRIV) { NB.win.close(); return; } newTab(); return; }
   if (activeId === id) activate((tabs[i] || tabs[i - 1]).id); renderTabs(); saveTabs();
 }
-function restoreClosed() { const c = closed.pop(); if (c) newTab(c.url, { pinned: c.pinned }); else toast('復元できるタブがありません'); }
-const saveTabs = U.debounce(() => { if (PRIV) return; NB.cfg.saveTabs(tabs.map(t => ({ url: t.errUrl || t.url, pinned: t.pinned, active: t.id === activeId })).filter(t => t.url && !isErrPage(t.url))); }, 800);
+const saveClosed = () => { if (!PRIV) try { NB.cfg.set({ closedTabs: closed.slice(-30) }); } catch { } };
+function restoreClosed() { const c = closed.pop(); if (c) { newTab(c.url, { pinned: c.pinned }); saveClosed(); } else toast('復元できるタブがありません'); }
+function closedMenu(el) {
+  if (!closed.length) return toast('最近閉じたタブはありません');
+  const items = closed.slice(-15).reverse().map((c) => ({ icon: '↩', label: (c.title || U.host(c.url) || c.url).slice(0, 48), r: U.host(c.url), fn: () => { const i = closed.lastIndexOf(c); if (i >= 0) closed.splice(i, 1); saveClosed(); newTab(c.url, { pinned: c.pinned }); } }));
+  popup([{ head: '最近閉じたタブ(アプリを閉じても残ります)' }, ...items, { sep: 1 }, { label: '履歴を消す', fn: () => { closed.length = 0; saveClosed(); } }], { el: el || $('#menu') });
+}
+const saveTabs = U.debounce(() => { if (PRIV) return; NB.cfg.saveTabs(tabs.map(t => ({ url: t.errUrl || t.url, pinned: t.pinned, active: t.id === activeId })).filter(t => t.url && !isErrPage(t.url) && !isTopHome(t.url))); }, 250);
+addEventListener('beforeunload', () => { if (!PRIV) try { NB.cfg.saveTabs(tabs.map(t => ({ url: t.errUrl || t.url, pinned: t.pinned, active: t.id === activeId })).filter(t => t.url && !isErrPage(t.url) && !isTopHome(t.url))); } catch { } });
 
 function renderTabs() {
   tabsEl.replaceChildren(...tabs.map(t => {
@@ -229,7 +237,7 @@ function mainMenu(el) {
   const t = active(); const zrow = h('div', { class: 'ztools' }, h('span', 'ズーム'), h('span', { class: 'row', style: { gap: '.3rem' } }, h('button', { class: 'btn sm', onclick: () => { zoom(-1); zl.textContent = zoomPct(t); } }, '−'), (window.zl = h('span', { style: { minWidth: '3.2rem', textAlign: 'center' } }, zoomPct(t))), h('button', { class: 'btn sm', onclick: () => { zoom(1); zl.textContent = zoomPct(t); } }, '+'), h('button', { class: 'btn sm', onclick: () => { zoom(0); zl.textContent = zoomPct(t); } }, 'リセット')));
   const zl = window.zl;
   popup([
-    { icon: '＋', label: '新しいタブ', r: 'Ctrl+T', fn: () => newTab() }, { icon: '🕶', label: '新しいプライベートウィンドウ', r: 'Ctrl+Shift+N', fn: () => NB.win.priv() }, { icon: '↩', label: '閉じたタブを開く', r: 'Ctrl+Shift+T', fn: restoreClosed, dis: !closed.length }, { icon: '🔍', label: 'タブを検索', r: 'Ctrl+Shift+A', fn: tabSearch }, { sep: 1 },
+    { icon: '＋', label: '新しいタブ', r: 'Ctrl+T', fn: () => newTab() }, { icon: '🕶', label: '新しいプライベートウィンドウ', r: 'Ctrl+Shift+N', fn: () => NB.win.priv() }, { icon: '↩', label: '閉じたタブを開く', r: 'Ctrl+Shift+T', fn: restoreClosed, dis: !closed.length }, { icon: '⏲', label: '最近閉じたタブ…', fn: () => closedMenu(), dis: !closed.length }, { icon: '🔍', label: 'タブを検索', r: 'Ctrl+Shift+A', fn: tabSearch }, { sep: 1 },
     { icon: '★', label: 'ブックマーク', fn: () => openInternal('bookmarks') }, { icon: '⏲', label: '履歴', r: 'Ctrl+H', fn: () => openInternal('history') }, { icon: '🔑', label: 'パスワード', fn: () => openInternal('passwords') }, { icon: '⬇', label: 'ダウンロード', r: 'Ctrl+J', fn: () => openInternal('downloads') }, { icon: '📥', label: '他の端末から届いたページ', fn: () => openInternal('inbox') }, { sep: 1 },
     { node: zrow }, { sep: 1 },
     { icon: '🔎', label: 'ページ内を検索', r: 'Ctrl+F', fn: openFind }, { icon: '📖', label: 'リーダーモード', fn: readerMode }, { icon: '🌐', label: 'このページを翻訳', fn: () => $('#tr').click() }, { icon: '🖨', label: '印刷', r: 'Ctrl+P', fn: () => t && NB.page.print(t.wv.getWebContentsId()) }, { icon: '📄', label: 'PDFとして保存', fn: () => savePdf() }, { icon: '📷', label: 'スクリーンショットを保存', fn: () => shot() }, { icon: '📋', label: 'スクリーンショットをコピー', fn: async () => { t && await NB.page.copyshot(t.wv.getWebContentsId()); toast('コピーしました'); } },
@@ -354,7 +362,7 @@ const openArg = params.get('open');
 if (PRIV) { newTab(openArg || home()); }
 else {
   let restored = false;
-  if (cfg.restoreTabs && Array.isArray(cfg.tabs) && cfg.tabs.length && !openArg) { cfg.tabs.forEach(s => newTab(s.url, { pinned: s.pinned, activate: false })); const a = tabs[Math.max(0, cfg.tabs.findIndex(s => s.active))]; if (a) activate(a.id); restored = true; }
+  if (cfg.restoreTabs !== false && Array.isArray(cfg.tabs) && cfg.tabs.length && !openArg) { cfg.tabs.forEach(s => newTab(s.url, { pinned: s.pinned, activate: false })); const a = tabs[Math.max(0, cfg.tabs.findIndex(s => s.active))]; if (a) activate(a.id); restored = true; }
   if (openArg) { if (!restored) { } newTab(openArg); }
   if (!tabs.length) newTab();
 }
