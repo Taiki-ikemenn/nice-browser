@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PCアプリのログイン - nice browser</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#121214;color:#eee;font-family:system-ui,"Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif}
+.box{background:#1b1b1f;border:1px solid #2e2e34;border-radius:16px;padding:2rem;width:min(420px,90vw);text-align:center}
+h1{font-size:1.2rem;margin:0 0 .6rem}p{color:#a8a8b0;line-height:1.6}
+button{margin-top:1rem;width:100%;padding:.8em;border:0;border-radius:12px;background:#ff9f2d;color:#1a1000;font-size:1rem;font-weight:700;cursor:pointer}
+button[hidden]{display:none}.ok{color:#7ddc8a}.ng{color:#ff8a80}</style></head>
+<body><div class="box"><h1>PCアプリのログイン</h1>
+<p id="m">下のボタンを押して、Googleアカウントでログインしてください。</p>
+<button id="b">Googleでログイン</button></div>
+<script type="module">
+const CFG = {
+  apiKey: "AIzaSyDNKPM8KCe6RGWuaQOUDorBtjCD3IGoe1E",
+  authDomain: "tai-account.firebaseapp.com",
+  projectId: "tai-account",
+  storageBucket: "tai-account.firebasestorage.app",
+  messagingSenderId: "579819210756",
+  appId: "1:579819210756:web:7eba19a9d4c2ac7697cd51"
+};
+const q = new URLSearchParams(location.search); const port = parseInt(q.get('port'), 10); const state = q.get('state') || '';
+const m = document.getElementById('m'), b = document.getElementById('b');
+if (!port || !state) { m.textContent = 'PCアプリの「Googleでログイン」ボタンから開いてください。'; b.hidden = true; }
+b.onclick = async () => {
+  try {
+    m.textContent = 'Googleのログイン画面を開いています…'; b.disabled = true;
+    const base = 'https://www.gstatic.com/firebasejs/12.16.0/';
+    const [A, Au] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js')]);
+    const app = A.initializeApp(CFG); const auth = Au.getAuth(app);
+    const r = await Au.signInWithPopup(auth, new Au.GoogleAuthProvider()); const c = Au.GoogleAuthProvider.credentialFromResult(r);
+    await fetch('http://127.0.0.1:' + port + '/__auth', { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ state, idToken: (c && c.idToken) || '', accessToken: (c && c.accessToken) || '' }) });
+    m.className = 'ok'; m.textContent = 'ログインできました。PCアプリに戻ってください。このページは閉じて大丈夫です。'; b.hidden = true;
+  } catch (e) { m.className = 'ng'; m.textContent = 'ログインできませんでした: ' + (e.code || e.message); b.disabled = false; }
+};
+</script></body></html>

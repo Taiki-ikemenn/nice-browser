@@ -53,7 +53,7 @@ ipcMain.handle('auth:google', (e) => {
   return new Promise((resolve, reject) => {
     const t = setTimeout(() => { pendingAuth = null; reject(new Error('時間切れです。もう一度お試しください')); }, 5 * 60 * 1000);
     pendingAuth = { state, done: (v) => { clearTimeout(t); resolve(v); } };
-    shell.openExternal(WEB_ORIGIN + '/nice-browser/#/desktop-login?port=' + PORT + '&state=' + state);
+    shell.openExternal(WEB_ORIGIN + '/nice-browser/login.html?port=' + PORT + '&state=' + state);
   });
 });
 
