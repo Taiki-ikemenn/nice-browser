@@ -8,6 +8,7 @@ export function go(text) {
   if (r.kind === 'url') { openUrl(r.url, store.setting('openInNewTab')); return; }
   store.addSearch(r.q);
   if (eng === 'nice') { location.hash = '#/web?q=' + encodeURIComponent(r.q); return; }
+  if (eng === 'google') { location.hash = '#/google?q=' + encodeURIComponent(r.q); return; }
   openUrl(r.url, store.setting('openInNewTab'));
 }
 let sr = null;

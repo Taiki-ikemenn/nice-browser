@@ -32,7 +32,7 @@ const resultCard = (r) => h('div', { class: 'res', style: { padding: '.55rem 0',
   h('a', { href: r.url, target: tgt, rel: 'noopener', style: { fontSize: '1.05em', color: 'var(--ac)', fontWeight: 600 } }, r.title || r.url),
   r.snip && h('div', { class: 'small', style: { color: 'var(--tx2)' } }, r.snip.slice(0, 180)));
 
-const SECTION_TABS = [['/web', 'すべて'], ['/image', '画像'], ['/video', '動画'], ['/news', 'ニュース'], ['/map', '地図'], ['/ai', 'AI'], ['/wiki', '辞典']];
+const SECTION_TABS = [['/web', 'ナイス検索'], ['/google', 'Google'], ['/image', '画像'], ['/video', '動画'], ['/news', 'ニュース'], ['/map', '地図'], ['/ai', 'AI'], ['/wiki', '辞典']];
 const subNav = (cur, q) => h('div', { class: 'row', style: { marginBottom: '.4rem' } }, SECTION_TABS.map(([r, l]) => h('a', { class: 'chip' + (r === cur ? ' ok' : ''), href: '#' + r + (q ? '?q=' + enc(q) : '') }, l)));
 
 export function pageWeb(root, q) {
@@ -185,3 +185,29 @@ export function pageMap(root, q) {
 }
 
 export { pageImage };
+
+/* ---------- Google検索モード ---------- */
+let cseLoaded = '';
+function loadCSE(cx) {
+  if (cseLoaded === cx && window.google?.search?.cse) return Promise.resolve();
+  return new Promise((res, rej) => {
+    window.__gcse = { parsetags: 'onload', callback: () => { cseLoaded = cx; res(); } };
+    const s = h('script', { src: 'https://cse.google.com/cse.js?cx=' + enc(cx), async: true }); s.onerror = () => rej(new Error('Google検索を読み込めませんでした')); document.head.append(s);
+  });
+}
+export function pageGoogle(root, q) {
+  setQ(q); const cx = store.setting('cx'); const gurl = 'https://www.google.com/search?q=' + enc(q || '');
+  root.append(subNav('/google', q));
+  if (q) store.addSearch(q);
+  const open = h('a', { class: 'btn primary', href: q ? gurl : 'https://www.google.com/', target: tgt, rel: 'noopener' }, 'Googleで開く');
+  if (!cx) {
+    root.append(section('Google検索モード', h('p', q ? '「' + q + '」をGoogleで検索します。' : '上の検索ボックスに言葉を入れてください。'), h('div', { class: 'row' }, open, h('a', { class: 'btn', href: 'https://www.google.com/search?tbm=isch&q=' + enc(q || ''), target: tgt, rel: 'noopener' }, 'Google画像')),
+      h('p', { class: 'muted small' }, 'Googleの検索結果をこのサイトの中に表示するには、無料の「検索エンジンID(cx)」が必要です。programmablesearchengine.google.com で検索エンジンを作り(検索対象は「ウェブ全体」)、IDを「設定 → 検索」に入れてください。')));
+    if (q && !IS_DESKTOP) { /* 自動では開かない(ポップアップブロック対策) */ }
+    return;
+  }
+  if (!q) { root.append(section('Google検索モード', h('p', { class: 'muted' }, '上の検索ボックスに言葉を入れると、Googleの結果がこのサイトの中に出ます。'))); return; }
+  const web = h('div', { class: 'gcse-searchresults-only', 'data-gname': 'nbg' });
+  root.append(section('Googleの結果 「' + q + '」', web, h('div', { class: 'row' }, open)));
+  loadCSE(cx).then(() => { const el = window.google?.search?.cse?.element?.getElement('nbg'); el && el.execute(q); }).catch(e => web.replaceChildren(empty(e.message)));
+}

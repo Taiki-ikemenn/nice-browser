@@ -3,7 +3,7 @@ import { h, $, toast, favImg } from './ui.js';
 import { makeOmni } from './omni.js';
 import { pageHome } from './home.js';
 import { pageImage, pageAI, pageWiki, pageWeather, pageTranslate } from './search.js';
-import { pageWeb, pageMap, pageVideo, pageNews } from './nice.js';
+import { pageWeb, pageMap, pageVideo, pageNews, pageGoogle } from './nice.js';
 import { pageTools } from './tools.js';
 import { pageBookmarks, pageHistory, pagePasswords, pageInbox, pageAccount, pageSettings, pageDownloads } from './manage.js';
 import { pageAbout } from './about.js';
@@ -11,7 +11,7 @@ import { pageInstall } from './install.js';
 
 const ROUTES = {
   '/': ['ホーム', pageHome], '/web': ['ウェブ', pageWeb], '/image': ['画像', pageImage], '/ai': ['AI', pageAI], '/map': ['マップ', pageMap], '/video': ['動画', pageVideo], '/wiki': ['Wikipedia', pageWiki], '/news': ['ニュース', pageNews], '/weather': ['天気', pageWeather], '/translate': ['翻訳', pageTranslate], '/tools': ['ツール', pageTools],
-  '/bookmarks': ['ブックマーク', pageBookmarks], '/history': ['履歴', pageHistory], '/passwords': ['パスワード', pagePasswords], '/inbox': ['端末へ送る', pageInbox], '/downloads': ['ダウンロード', pageDownloads], '/account': ['アカウント', pageAccount], '/settings': ['設定', pageSettings], '/install': ['アプリをインストール', pageInstall], '/about': ['このアプリ', pageAbout]
+  '/bookmarks': ['ブックマーク', pageBookmarks], '/history': ['履歴', pageHistory], '/passwords': ['パスワード', pagePasswords], '/inbox': ['端末へ送る', pageInbox], '/downloads': ['ダウンロード', pageDownloads], '/account': ['アカウント', pageAccount], '/settings': ['設定', pageSettings], '/google': ['Google検索', pageGoogle], '/install': ['アプリをインストール', pageInstall], '/about': ['このアプリ', pageAbout]
 };
 const NAV1 = ['/', '/web', '/image', '/ai', '/map', '/video', '/wiki', '/news', '/weather', '/translate', '/tools'];
 const NAV2 = ['/bookmarks', '/history', '/passwords', '/inbox', ...(IS_DESKTOP ? ['/downloads'] : ['/install']), '/settings'];

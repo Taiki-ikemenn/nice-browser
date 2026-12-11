@@ -1,6 +1,7 @@
 import { store, U, vault } from './core.js';
 import { h, $, toast, copy, section, empty, tabs } from './ui.js';
 import { gemini, keys } from './search.js';
+import { EXTRA } from './tools2.js';
 
 const ta = (v = '', ph = '', rows = 6) => h('textarea', { rows, placeholder: ph }, v);
 const row = (...k) => h('div', { class: 'row' }, k);
@@ -119,6 +120,7 @@ export const TOOLS = [
   ['sw', 'ストップウォッチ', stopwatch], ['timer', 'タイマー', timer], ['pomo', 'ポモドーロ', pomodoro], ['dice', 'サイコロ・乱数', dice], ['date', '日付計算', datecalc], ['md', 'Markdown', markdown], ['hash', 'ハッシュ', hash], ['zip', '郵便番号', zip], ['wc', '世界時計', worldclock],
   ['fx', '為替', fx], ['dict', '英英辞書', dict], ['sys', 'この端末の情報', sysinfo], ['text', 'テキスト変換', textutil], ['split', '割り勘', split], ['pick', '抽選', picker], ['cd', 'カウントダウン', countdown], ['wareki', '和暦・年齢', wareki], ['ai', 'AI要約・校正', aisum], ['memo', 'メモ帳', notepad]
 ];
+TOOLS.push(...EXTRA);
 export function pageTools(root, q) {
   const cur = TOOLS.find(t => t[0] === q) || TOOLS[0]; const nav = h('div', { class: 'tools-nav' }, TOOLS.map(t => h('a', { class: 'chip' + (t[0] === cur[0] ? ' ok' : ''), href: '#/tools?q=' + t[0] }, t[1])));
   const box = h('div', { class: 'tool' }); root.append(section('ツール', nav), section(cur[1], box)); cur[2](box); root._cleanup = box._cleanup;

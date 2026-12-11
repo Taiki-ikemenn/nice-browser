@@ -46,10 +46,10 @@ export const ENGINES = {
   wikipedia: { name: 'Wikipedia', url: 'https://ja.wikipedia.org/w/index.php?search=%s' }
 };
 export const BANGS = { // 内部ページ
-  ai: '/ai', img: '/image', i: '/image', m: '/map', map: '/map', v: '/video', yt: '/video', w: '/wiki', n: '/news', tr: '/translate', wx: '/weather', web: '/web', t: '/tools'
+  g: '/google', google: '/google', ai: '/ai', img: '/image', i: '/image', m: '/map', map: '/map', v: '/video', yt: '/video', w: '/wiki', n: '/news', tr: '/translate', wx: '/weather', web: '/web', t: '/tools'
 };
 export const BANG_EXT = {
-  g: ENGINES.google.url, ddg: ENGINES.ddg.url, b: ENGINES.bing.url, y: ENGINES.yahoo.url,
+  ddg: ENGINES.ddg.url, b: ENGINES.bing.url, y: ENGINES.yahoo.url,
   gh: 'https://github.com/search?q=%s', so: 'https://stackoverflow.com/search?q=%s',
   amz: 'https://www.amazon.co.jp/s?k=%s', rk: 'https://search.rakuten.co.jp/search/mall/%s/', maps: 'https://www.google.com/maps/search/%s'
 };
