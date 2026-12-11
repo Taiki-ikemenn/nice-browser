@@ -33,7 +33,7 @@ const resultCard = (r) => h('div', { class: 'res', style: { padding: '.55rem 0',
   r.snip && h('div', { class: 'small', style: { color: 'var(--tx2)' } }, r.snip.slice(0, 180)));
 
 const SECTION_TABS = [['/web', 'ナイス検索'], ['/google', 'Google'], ['/image', '画像'], ['/video', '動画'], ['/news', 'ニュース'], ['/map', '地図'], ['/ai', 'AI'], ['/wiki', '辞典']];
-const subNav = (cur, q) => h('div', { class: 'row', style: { marginBottom: '.4rem' } }, SECTION_TABS.map(([r, l]) => h('a', { class: 'chip' + (r === cur ? ' ok' : ''), href: '#' + r + (q ? '?q=' + enc(q) : '') }, l)));
+const subNav = () => document.createDocumentFragment(); // 上のメニューに統合したので不要
 
 export function pageWeb(root, q) {
   setQ(q);
