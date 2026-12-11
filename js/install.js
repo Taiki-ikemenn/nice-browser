@@ -1,10 +1,8 @@
-import { IS_DESKTOP } from './core.js';
+import { IS_DESKTOP, VERSION } from './core.js';
 import { h, section } from './ui.js';
 
 const REPO = 'Taiki-ikemenn/nice-browser';
-const TAG = '1.0.0';
-const BASE = 'https://github.com/' + REPO + '/releases/latest/download/';
-const SETUP = 'nice-browser-setup.exe';
+const PAGE = 'https://github.com/' + REPO + '/releases/#release-' + VERSION;
 
 export function pageInstall(root) {
   if (IS_DESKTOP) {
@@ -15,12 +13,12 @@ export function pageInstall(root) {
     section('Windows版をインストール',
       h('p', 'nice browserのPCアプリです。このサイトがホームページになり、ほかのサイトはアプリ内で開きます。'),
       h('div', { class: 'row' },
-        h('a', { class: 'btn', href: BASE + SETUP, download: SETUP }, 'インストーラーをダウンロード (約90MB)')),
+        h('a', { class: 'btn primary', href: PAGE, target: '_blank', rel: 'noopener' }, 'ダウンロードページを開く (v' + VERSION + ')')),
       h('p', { class: 'muted small' }, 'Windows 10 / 11 (64bit) 用。管理者権限は不要で、ユーザーフォルダにインストールされます。')),
     section('インストール手順', h('div', { class: 'list' }, [
-      '1. 上のボタンでインストーラーをダウンロードして開きます。',
+      '1. 上のボタンでダウンロードページを開き、「nice-browser-setup.exe」を保存して開きます。',
       '2. 「WindowsによってPCが保護されました」と出たら「詳細情報」→「実行」を選びます。署名をしていないアプリのため出る表示です。',
-      '3. 画面の案内に従って進めます。デスクトップとスタートメニューにショートカットができます。',
+      '3. インストーラーの画面で、インストール先、デスクトップとスタートメニューのショートカットを選び、「インストール」を押します。進み具合は画面のバーで見られます。',
       '4. nice browserを起動し、アカウントでログインします。'
     ].map(t => h('div', h('span', { class: 't' }, t))))),
     section('アップデートとアンインストール',

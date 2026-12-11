@@ -1,6 +1,6 @@
 {
  "name": "nice-browser",
- "version": "1.1.0",
+ "version": "1.2.0",
  "description": "nice browser",
  "main": "main.js",
  "author": "Taiki",
@@ -44,9 +44,18 @@
    "artifactName": "nice-browser-setup.exe"
   },
   "nsis": {
-   "oneClick": true,
+   "oneClick": false,
    "perMachine": false,
-   "deleteAppDataOnUninstall": false
+   "deleteAppDataOnUninstall": false,
+   "allowToChangeInstallationDirectory": true,
+   "createDesktopShortcut": false,
+   "createStartMenuShortcut": false,
+   "runAfterFinish": true,
+   "language": "1041",
+   "include": "build/installer.nsh",
+   "installerIcon": "build/icon.ico",
+   "uninstallerIcon": "build/icon.ico",
+   "installerHeaderIcon": "build/icon.ico"
   },
   "publish": [
    {

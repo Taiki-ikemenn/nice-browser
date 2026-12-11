@@ -8,7 +8,7 @@ export const FB_CONFIG = {
   appId: "1:579819210756:web:7eba19a9d4c2ac7697cd51"
 };
 const FBV = '12.16.0';
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 export const IS_DESKTOP = !!(window.niceDesktop);
 
 /* ---------- utils ---------- */
