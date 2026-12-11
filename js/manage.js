@@ -1,4 +1,4 @@
-import { store, U, vault, account, sync, devices, ENGINES, VERSION, IS_DESKTOP, LSX } from './core.js';
+import { store, backup, U, vault, account, sync, devices, ENGINES, VERSION, IS_DESKTOP, LSX } from './core.js';
 import { h, toast, modal, confirmBox, promptBox, copy, download, pickFile, favImg, section, empty, tabs } from './ui.js';
 import { keys } from './search.js';
 
@@ -142,13 +142,16 @@ export function pageSettings(root) {
   const keyRow = (n, label) => { const i = h('input', { value: keys.get(n), placeholder: 'キーを貼り付け', type: 'password' }); return setRow(label, 'この端末だけに保存(アカウントには保存しません。「パスワード」画面で暗号化して同期可)', h('div', { class: 'row' }, i, h('button', { class: 'btn sm', onclick: () => { keys.set(n, i.value.trim()); toast('保存しました'); } }, '保存'))); };
   const W = S().widgets;
   const nd = window.niceDesktop;
-  const desk = h('div'); if (nd) { nd.getConfig().then((c) => { const set = (p) => nd.setConfig(p).then(() => toast('保存しました')); const dirI = h('input', { value: c.downloadDir || '', placeholder: '例 D:\\Downloads' }); desk.replaceChildren(section('PCアプリ',
+  const desk = h('div'); if (nd) { nd.getConfig().then((c) => { const set = (p) => nd.setConfig(p).then(() => { const m = {}; for (const k in p) if (k !== 'downloadDir') m['d_' + k] = p[k]; if (Object.keys(m).length) store.setSettings(m); toast('保存しました'); }); const dirI = h('input', { value: c.downloadDir || '', placeholder: '例 D:\\Downloads' }); desk.replaceChildren(section('PCアプリ',
     setRow('ダウンロードの保存先', 'フォルダのパスを入力するか「選ぶ」', h('div', { class: 'row' }, dirI, h('button', { class: 'btn sm', onclick: async () => { const p = await nd.chooseFolder(); if (p) { dirI.value = p; set({ downloadDir: p }); } } }, '選ぶ'), h('button', { class: 'btn sm', onclick: () => set({ downloadDir: dirI.value.trim() }) }, '保存'))),
     setRow('保存先を毎回聞く', null, sw(c.askDownload, (v) => set({ askDownload: v }))), setRow('広告・トラッカーをブロック', '主要な広告配信ドメインへの通信を止めます', sw(c.adblock, (v) => set({ adblock: v }))),
     setRow('起動時に前回のタブを復元', null, sw(c.restoreTabs, (v) => set({ restoreTabs: v }))), setRow('全ページをダークモード風に', '色を反転して暗くします(画像は除く)', sw(c.forceDark, (v) => set({ forceDark: v }))),
     setRow('ホームページ', '空欄=このサイト(nice browser)', h('div', { class: 'row' }, (() => { const i = h('input', { value: c.home || '', placeholder: 'https://' }); return [i, h('button', { class: 'btn sm', onclick: () => set({ home: i.value.trim() }) }, '保存')]; })())),
     setRow('スマホ用のサイト表示', 'ユーザーエージェントをスマホにします', sw(c.uaMobile, (v) => set({ uaMobile: v }))),
     setRow('Cookie・キャッシュを削除', null, h('button', { class: 'btn sm danger', onclick: async () => { if (await confirmBox('Cookieとキャッシュを削除します(ログイン状態も消えます)。', '削除')) { await nd.clearData(); toast('削除しました'); } } }, '削除')))); }); }
+  const bkInfo = h('p', { class: 'muted small' }, '');
+  const showBk = async () => { try { const i = await backup.info(); bkInfo.textContent = i ? '最後のバックアップ: ' + new Date(i.t).toLocaleString('ja-JP') + (i.from ? '(' + i.from + ')' : '') : (backup.ready() ? 'まだバックアップはありません' : 'ログインするとバックアップできます'); } catch { bkInfo.textContent = ''; } };
+  showBk(); account.onUser(() => setTimeout(showBk, 800));
   box.append(
     section('見た目', select('theme', 'テーマ', [['dark', 'ダーク'], ['light', 'ライト'], ['auto', '端末に合わせる']]), setRow('アクセントカラー', null, h('div', { class: 'row' }, h('input', { type: 'color', value: S().accent, onchange: (e) => store.setSetting('accent', e.target.value) }), ['#ff9f2d', '#4da3ff', '#46c37b', '#ff5d8f', '#b07cff', '#ffd23f', '#2ec4b6', '#ff6b35'].map(c => h('button', { class: 'btn sm', style: { background: c, width: '1.8rem', height: '1.8rem', padding: 0 }, 'aria-label': c, onclick: () => { store.setSetting('accent', c); } })))),
       select('fontSize', '文字の大きさ', [[14, '小'], [16, '標準'], [18, '大'], [20, '特大']], null, true), toggle('compact', '余白を詰める'), select('wallpaperKind', '壁紙', [['none', 'なし'], ['grad1', 'オーロラ'], ['grad2', '夕焼け'], ['grad3', '深海'], ['url', '画像URL']]), text('wallpaper', '壁紙の画像URL', '壁紙を「画像URL」にしたとき', 'https://…/image.jpg'),
@@ -159,6 +162,8 @@ export function pageSettings(root) {
     section('APIキー(必要な機能を開いた時に尋ねます)', select('aiModel', 'Geminiのモデル', [['gemini-2.5-flash', '2.5 Flash(速い)'], ['gemini-2.5-pro', '2.5 Pro(賢い)'], ['gemini-2.0-flash', '2.0 Flash']]), keyRow('gemini', 'Gemini APIキー'), keyRow('youtube', 'YouTube Data APIキー')),
     section('プライバシー・セキュリティ', toggle('historyOn', '閲覧履歴を記録する'), select('historyDays', '履歴の保存期間', [[0, 'ずっと'], [7, '7日'], [30, '30日'], [90, '90日'], [365, '1年']], null, true), select('vaultLockMin', 'パスワードの自動ロック', [[0, 'しない'], [5, '5分'], [15, '15分'], [60, '60分']], '操作がないとロックします', true)),
     desk,
+    section('設定のバックアップ(アカウント)', bkInfo, h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: async () => { try { const d = {}; if (window.niceDesktop) { const c = await window.niceDesktop.getConfig(); for (const k of ['adblock', 'restoreTabs', 'forceDark', 'uaMobile', 'askDownload']) d[k] = c[k]; } await backup.save(d); toast('アカウントにバックアップしました'); showBk(); } catch (e) { toast(account.friendly(e)); } } }, '設定をバックアップ(アカウント)'), h('button', { class: 'btn', onclick: async () => { try { if (!await confirmBox('アカウントのバックアップで、この端末の設定を上書きします。', '復元する')) return; const j = await backup.restore(); if (window.niceDesktop && j.desk) await window.niceDesktop.setConfig(j.desk); toast('復元しました'); } catch (e) { toast(account.friendly(e)); } } }, 'バックアップから復元')), h('p', { class: 'muted small' }, '設定は、ログイン中は自動でも他の端末と同期されます。このボタンは、いまの設定を安全のために残しておく手動のバックアップです。')),
+    section('バージョン', h('p', {}, 'nice browser v' + VERSION + ' ・ ' + (IS_DESKTOP ? 'PCアプリ版' : 'ブラウザ版'))),
     section('データ', h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => download('nice-browser-backup.json', store.exportAll(), 'application/json') }, 'バックアップを書き出す'), h('button', { class: 'btn', onclick: async () => { const f = await pickFile('.json'); if (!f) return; try { store.importAll(await f.text()); toast('読み込みました'); } catch (e) { toast(e.message); } } }, 'バックアップを読み込む'), h('button', { class: 'btn danger', onclick: async () => { if (await confirmBox('この端末のブックマーク・履歴・設定を消します(アカウントに同期済みのデータは残ります)。', '消す')) { store.reset(); toast('消しました'); } } }, 'この端末のデータを消す'))));
   root.append(box);
 }

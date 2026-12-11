@@ -236,6 +236,12 @@ export const sync = {
     } catch (e) { setSync('error', account.friendly(e)); }
   }
 };
+export const backup = {
+  ready() { return !!(uidNow && fb); },
+  async save(desk) { if (!backup.ready()) throw new Error('先にログインしてください'); const st = Object.assign({}, data.settings); delete st.deviceName; delete st.downloadDir; const t = Date.now(); await fb.F.setDoc(sync.ref('settingsbackup'), { json: JSON.stringify({ s: st, desk: desk || {}, v: VERSION, from: devices.name }), t }); return t; },
+  async info() { if (!backup.ready()) return null; const x = await fb.F.getDoc(sync.ref('settingsbackup')); if (!x.exists()) return null; const d = x.data(); let j = {}; try { j = JSON.parse(d.json); } catch { } return { t: d.t, from: j.from || '', v: j.v || '' }; },
+  async restore() { if (!backup.ready()) throw new Error('先にログインしてください'); const x = await fb.F.getDoc(sync.ref('settingsbackup')); if (!x.exists()) throw new Error('バックアップがまだありません'); const j = JSON.parse(x.data().json); store.setSettings(j.s || {}); return j; }
+};
 function syncableSettings() { const s = Object.assign({}, data.settings); delete s.deviceName; delete s.downloadDir; delete s.cx; return s; }
 function applyRemote(doc) {
   try {

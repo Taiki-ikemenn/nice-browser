@@ -46,7 +46,7 @@ const nav = h('nav', { class: 'main' });
 const bmBar = h('div', { class: 'bmbar', style: { maxWidth: '1200px', margin: 'auto', padding: '0 1rem' } });
 const omni = makeOmni({ id: 'omni' });
 const chipAcc = h('a', { class: 'chip', href: '#/account' }, 'ログイン'); const chipSync = h('span', { class: 'chip', style: { display: 'none' } });
-const header = h('header', { class: 'top' }, h('div', { class: 'bar' }, h('a', { class: 'brand', href: '#/', style: { textDecoration: 'none' } }, 'nice ', h('b', 'browser')), omni.el, chipSync, chipAcc), nav, bmBar);
+const header = h('header', { class: 'top' }, h('div', { class: 'bar' }, h('a', { class: 'brand', href: '#/', style: { textDecoration: 'none' } }, 'nice ', h('b', 'browser'), h('small', { style: { color: 'var(--tx2)', fontWeight: 400, marginLeft: '.4em', fontSize: '.6em' } }, 'v' + VERSION)), omni.el, chipSync, chipAcc), nav, bmBar);
 app.append(header, view);
 
 function drawNav(path) {
@@ -83,3 +83,9 @@ account.init();
 window.addEventListener('click', () => { if (window.Notification && Notification.permission === 'default' && account.user && !IS_DESKTOP) { try { Notification.requestPermission(); } catch { } } }, { once: true });
 document.addEventListener('keydown', (e) => { const t = e.target; if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(t.tagName) && !t.isContentEditable) { e.preventDefault(); ($('#omni-big') || $('#omni'))?.focus(); } });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !IS_DESKTOP) navigator.serviceWorker.register('sw.js').catch(() => { });
+
+/* PC版: 同期された設定(d_で始まるもの)を、このPCの設定へ反映 */
+if (IS_DESKTOP && window.niceDesktop) {
+  const applyDesk = async () => { try { const c = await window.niceDesktop.getConfig(); const st = store.allSettings(); const p = {}; for (const k of ['adblock', 'restoreTabs', 'forceDark', 'uaMobile', 'askDownload']) { const v = st['d_' + k]; if (v !== undefined && v !== c[k]) p[k] = v; } if (Object.keys(p).length) await window.niceDesktop.setConfig(p); } catch { } };
+  store.on(() => { clearTimeout(applyDesk._t); applyDesk._t = setTimeout(applyDesk, 1500); });
+}
