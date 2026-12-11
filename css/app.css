@@ -89,3 +89,4 @@ code,pre{font-family:ui-monospace,Consolas,monospace}pre{background:var(--bg3);p
 @media (max-width:640px){.top .bar{flex-wrap:wrap}.brand{order:1}.omni{order:3;flex-basis:100%}.hero{padding-top:1.2rem}.omni select{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 body.desktop .bmbar{display:none!important}
+@media (min-width:641px){nav.main{flex-wrap:wrap;overflow:visible;row-gap:.25rem}nav.main .sp{flex-basis:0;width:.4rem}}

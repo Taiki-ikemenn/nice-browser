@@ -136,3 +136,9 @@ export function autoIcons(root = document.body) {
   new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'characterData') convert(m.target); else m.addedNodes.forEach(convert); } }).observe(root, { childList: true, subtree: true, characterData: true });
 }
 if (document.body) autoIcons(); else addEventListener('DOMContentLoaded', () => autoIcons());
+/* マウスのホイールで、横にはみ出た一覧(メニュー・ブックマーク・タブ)を横へ動かす */
+addEventListener('wheel', (e) => {
+  if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+  const el = e.target.closest && e.target.closest('nav.main,.bmbar,#bmbar,#tabs');
+  if (el && el.scrollWidth > el.clientWidth + 2) { el.scrollLeft += e.deltaY; e.preventDefault(); }
+}, { passive: false });
