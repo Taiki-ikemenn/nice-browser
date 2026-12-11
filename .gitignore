@@ -3,3 +3,4 @@ desktop/node_modules/
 desktop/site/
 dist/*.zip
 .DS_Store
+desktop/out/

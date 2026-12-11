@@ -155,6 +155,24 @@ let chromeUAcache = ''; function chromeUA() { return chromeUAcache || (chromeUAc
 ipcMain.on('chrome-ua', (e) => { e.returnValue = chromeUA(); });
 ipcMain.on('guest-preload', (e) => { e.returnValue = pathToFileURL(path.join(__dirname, 'preload-guest.js')).href; });
 
+/* ---- 自動アップデート (インストーラー版のみ) ---- */
+let updater = null;
+function setupUpdater() {
+  if (!app.isPackaged) return;
+  try { updater = require('electron-updater').autoUpdater; } catch { return; }
+  const send = (s) => shells.forEach(w => { try { w.webContents.send('update', s); } catch { } });
+  updater.autoDownload = true; updater.autoInstallOnAppQuit = true;
+  updater.on('update-available', (i) => send({ state: 'available', version: i.version }));
+  updater.on('download-progress', (p) => send({ state: 'downloading', percent: Math.round(p.percent) }));
+  updater.on('update-downloaded', (i) => send({ state: 'ready', version: i.version }));
+  updater.on('update-not-available', () => send({ state: 'none' }));
+  updater.on('error', (e) => send({ state: 'error', message: String(e && e.message || e).slice(0, 120) }));
+  const chk = () => updater.checkForUpdates().catch(() => { });
+  setTimeout(chk, 5000); setInterval(chk, 6 * 3600 * 1000);
+}
+ipcMain.handle('update:check', (e) => { if (!trusted(e)) return false; if (!updater) return false; updater.checkForUpdates().catch(() => { }); return true; });
+ipcMain.handle('update:install', (e) => { if (trusted(e) && updater) updater.quitAndInstall(); });
+
 /* ---- 起動 ---- */
 const lock = app.requestSingleInstanceLock();
 if (!lock) { app.quit(); } else {
@@ -167,6 +185,7 @@ if (!lock) { app.quit(); } else {
     Menu.setApplicationMenu(null);
     const u = process.argv.slice(1).find(a => /^https?:\/\//i.test(a));
     createWindow({ url: u });
+    setupUpdater();
   });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
   app.on('activate', () => { if (!shells.size) createWindow(); });

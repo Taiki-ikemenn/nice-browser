@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('nbShell', {
   on: { shortcut: on('shortcut'), ctx: on('ctx'), openUrl: on('open-url'), blocked: on('blocked') },
   blocked: (id) => ipcRenderer.invoke('blocked:get', id),
   version: () => ipcRenderer.invoke('app:version'),
+  update: { on: on('update'), check: () => ipcRenderer.invoke('update:check'), install: () => ipcRenderer.invoke('update:install') },
 });
 // 同じ仕組みをサイト側(ホームページ)の設定画面でも使えるよう、シェル自身にも niceDesktop を用意
 contextBridge.exposeInMainWorld('niceDesktop', {

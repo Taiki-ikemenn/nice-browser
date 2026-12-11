@@ -1,1 +1,60 @@
-{"name":"nice-browser","version":"1.0.0","description":"nice browser","main":"main.js","author":"Taiki","license":"MIT","devDependencies":{"electron":"^45.7.0"}}
+{
+ "name": "nice-browser",
+ "version": "1.1.0",
+ "description": "nice browser",
+ "main": "main.js",
+ "author": "Taiki",
+ "license": "MIT",
+ "dependencies": {
+  "electron-updater": "^6.3.9"
+ },
+ "devDependencies": {
+  "electron": "^45.7.0",
+  "electron-builder": "^26.0.0"
+ },
+ "scripts": {
+  "site": "sh build-site.sh",
+  "dist": "sh build-site.sh && electron-builder --win --publish never"
+ },
+ "build": {
+  "appId": "jp.taiki.nicebrowser",
+  "productName": "nice browser",
+  "directories": {
+   "output": "out",
+   "buildResources": "build"
+  },
+  "files": [
+   "main.js",
+   "preload-shell.js",
+   "preload-guest.js",
+   "shell/**/*",
+   "site/**/*",
+   "package.json"
+  ],
+  "win": {
+   "target": [
+    {
+     "target": "nsis",
+     "arch": [
+      "x64"
+     ]
+    }
+   ],
+   "icon": "build/icon.ico",
+   "artifactName": "nice-browser-setup.exe"
+  },
+  "nsis": {
+   "oneClick": true,
+   "perMachine": false,
+   "deleteAppDataOnUninstall": false
+  },
+  "publish": [
+   {
+    "provider": "github",
+    "owner": "Taiki-ikemenn",
+    "repo": "nice-browser",
+    "releaseType": "release"
+   }
+  ]
+ }
+}

@@ -203,7 +203,7 @@ function mainMenu(el) {
     { icon: '🔎', label: 'ページ内を検索', r: 'Ctrl+F', fn: openFind }, { icon: '📖', label: 'リーダーモード', fn: readerMode }, { icon: '🌐', label: 'このページを翻訳', fn: () => $('#tr').click() }, { icon: '🖨', label: '印刷', r: 'Ctrl+P', fn: () => t && NB.page.print(t.wv.getWebContentsId()) }, { icon: '📄', label: 'PDFとして保存', fn: () => savePdf() }, { icon: '📷', label: 'スクリーンショットを保存', fn: () => shot() }, { icon: '📋', label: 'スクリーンショットをコピー', fn: async () => { t && await NB.page.copyshot(t.wv.getWebContentsId()); toast('コピーしました'); } },
     { icon: '🔇', label: t && t.muted ? 'タブのミュートを解除' : 'このタブをミュート', fn: () => toggleMute(t) }, { icon: '📱', label: cfg.uaMobile ? 'PC版サイトの表示に戻す' : 'スマホ版サイトで表示', fn: async () => { await NB.cfg.set({ uaMobile: !cfg.uaMobile }); t.wv.reload(); } }, { icon: '🌙', label: cfg.forceDark ? 'ダークモード(強制)をオフ' : 'ダークモード(強制)をオン', fn: async () => { await NB.cfg.set({ forceDark: !cfg.forceDark }); toast('再読み込みで反映されます'); } }, { icon: '🛡', label: cfg.adblock ? '広告ブロックをオフ' : '広告ブロックをオン', fn: async () => { await NB.cfg.set({ adblock: !cfg.adblock }); t.wv.reload(); } }, { sep: 1 },
     { icon: '</>', label: 'ページのソースを表示', r: 'Ctrl+U', fn: () => t && /^https?:/.test(t.url) && NB.page.source(t.url) }, { icon: '🛠', label: '開発者ツール', r: 'F12', fn: () => t && NB.page.devtools(t.wv.getWebContentsId()) }, { icon: '⛶', label: '全画面', r: 'F11', fn: () => NB.win.fullscreen() }, { sep: 1 },
-    { icon: '⚙', label: '設定', fn: () => openInternal('settings') }, { icon: 'ℹ', label: 'nice browser について', fn: () => openInternal('about') }, { icon: '✕', label: 'ウィンドウを閉じる', fn: () => NB.win.close() }
+    { icon: '⚙', label: '設定', fn: () => openInternal('settings') }, { icon: '⟳', label: 'アップデートを確認', fn: async () => { const ok = await NB.update.check(); banner('update', [h('span', ok ? '更新を確認しています…' : 'この版は自動更新に対応していません。サイトの「アプリをインストール」から最新版を入れてください。'), h('button', { class: 'tb', onclick: () => closeBannerFor('update', true) }, '閉じる')]); clearTimeout(banner._t); } }, { icon: 'ℹ', label: 'nice browser について', fn: () => openInternal('about') }, { icon: '✕', label: 'ウィンドウを閉じる', fn: () => NB.win.close() }
   ], { el });
 }
 function dlMenu(el) {
@@ -327,3 +327,12 @@ else {
   if (!tabs.length) newTab();
 }
 window.__nb = { tabs, newTab, activate, nav, handleKey, popup, active, closeTab, sendTab, onPwSubmit, restoreClosed };
+
+/* ---------- 自動アップデートの表示 ---------- */
+NB.update.on((s) => {
+  const close = h('button', { class: 'tb', onclick: () => closeBannerFor('update', true) }, '閉じる');
+  if (s.state === 'ready') { banner('update', [h('span', '新しい版 ' + s.version + ' の準備ができました。'), h('button', { class: 'tb', onclick: () => NB.update.install() }, '再起動して更新'), close]); clearTimeout(banner._t); }
+  else if (s.state === 'downloading') { banner('update', [h('span', '新しい版をダウンロード中 ' + s.percent + '%')]); clearTimeout(banner._t); }
+  else if (s.state === 'none') { if ($('#banner').dataset.tab === 'update') { banner('update', [h('span', '最新の版です。'), close]); } }
+  else if (s.state === 'error') { if ($('#banner').dataset.tab === 'update') banner('update', [h('span', '更新を確認できませんでした: ' + s.message), close]); }
+});

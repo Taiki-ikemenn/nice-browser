@@ -3,8 +3,8 @@ import { h, section } from './ui.js';
 
 const REPO = 'Taiki-ikemenn/nice-browser';
 const TAG = '1.0.0';
-const BASE = 'https://github.com/' + REPO + '/releases/download/' + TAG + '/';
-const SETUP = 'nice-browser-setup-1.0.0.exe';
+const BASE = 'https://github.com/' + REPO + '/releases/latest/download/';
+const SETUP = 'nice-browser-setup.exe';
 
 export function pageInstall(root) {
   if (IS_DESKTOP) {
@@ -15,7 +15,7 @@ export function pageInstall(root) {
     section('Windows版をインストール',
       h('p', 'nice browserのPCアプリです。このサイトがホームページになり、ほかのサイトはアプリ内で開きます。'),
       h('div', { class: 'row' },
-        h('a', { class: 'btn', href: BASE + SETUP, download: SETUP }, 'インストーラーをダウンロード (約111MB)')),
+        h('a', { class: 'btn', href: BASE + SETUP, download: SETUP }, 'インストーラーをダウンロード (約90MB)')),
       h('p', { class: 'muted small' }, 'Windows 10 / 11 (64bit) 用。管理者権限は不要で、ユーザーフォルダにインストールされます。')),
     section('インストール手順', h('div', { class: 'list' }, [
       '1. 上のボタンでインストーラーをダウンロードして開きます。',
@@ -24,7 +24,7 @@ export function pageInstall(root) {
       '4. nice browserを起動し、アカウントでログインします。'
     ].map(t => h('div', h('span', { class: 't' }, t))))),
     section('アップデートとアンインストール',
-      h('p', '新しいインストーラーを上書きでインストールすると更新できます。アンインストールは Windowsの設定 → アプリ から行えます。')),
+      h('p', '一度インストールすれば、あとは自動で更新されます。新しい版があると、アプリ内に「再起動して更新」と出るので押すだけです(メニュー ⋮ の「アップデートを確認」でも確認できます)。アンインストールは Windowsの設定 → アプリ から行えます。')),
     section('iPad / スマホ (ホーム画面に追加)',
       h('p', 'このサイトはアプリのようにホーム画面に追加できます。'),
       h('div', { class: 'list' }, [
