@@ -2,10 +2,9 @@ import { IS_DESKTOP } from './core.js';
 import { h, section } from './ui.js';
 
 const REPO = 'Taiki-ikemenn/nice-browser';
-const TAG = 'v1.0.0';
+const TAG = '1.0.0';
 const BASE = 'https://github.com/' + REPO + '/releases/download/' + TAG + '/';
 const SETUP = 'nice-browser-setup-1.0.0.exe';
-const ZIP = 'nice-browser-windows.zip';
 
 export function pageInstall(root) {
   if (IS_DESKTOP) {
@@ -16,8 +15,7 @@ export function pageInstall(root) {
     section('Windows版をインストール',
       h('p', 'nice browserのPCアプリです。このサイトがホームページになり、ほかのサイトはアプリ内で開きます。'),
       h('div', { class: 'row' },
-        h('a', { class: 'btn', href: BASE + SETUP, download: SETUP }, 'インストーラーをダウンロード (約116MB)'),
-        h('a', { class: 'btn', href: BASE + ZIP, download: ZIP }, 'ポータブル版 zip (約158MB)')),
+        h('a', { class: 'btn', href: BASE + SETUP, download: SETUP }, 'インストーラーをダウンロード (約111MB)'),
       h('p', { class: 'muted small' }, 'Windows 10 / 11 (64bit) 用。管理者権限は不要で、ユーザーフォルダにインストールされます。')),
     section('インストール手順', h('div', { class: 'list' }, [
       '1. 上のボタンでインストーラーをダウンロードして開きます。',
