@@ -193,17 +193,47 @@ function setupUpdater() {
 ipcMain.handle('update:check', (e) => { if (!trusted(e)) return false; if (!updater) return false; updater.checkForUpdates().catch(() => { }); return true; });
 ipcMain.handle('update:install', (e) => { if (trusted(e) && updater) updater.quitAndInstall(); });
 
+/* ---- 既定のブラウザ(Windows) ---- */
+function argUrl(args) {
+  for (const a of args) {
+    if (/^https?:\/\//i.test(a)) return a;
+    if (/\.(html?|xhtml|svg|pdf)$/i.test(a)) { try { if (fs.existsSync(a)) return pathToFileURL(path.resolve(a)).href; } catch { } }
+  }
+  return '';
+}
+const { execFile } = require('child_process');
+const regAdd = (key, name, val) => new Promise((res, rej) => { const a = ['add', key, name ? '/v' : '/ve']; if (name) a.push(name); a.push('/d', val, '/f'); execFile('reg', a, { windowsHide: true }, (e) => e ? rej(e) : res()); });
+async function registerBrowser() {
+  if (process.platform !== 'win32') throw new Error('Windowsのみ対応しています');
+  if (/electron(\.exe)?$/i.test(path.basename(process.execPath))) throw new Error('展開済みのアプリ(nice-browser.exe)から実行してください');
+  const exe = process.execPath; const cmd = '"' + exe + '" "%1"'; const C = 'HKCU\\Software\\Classes\\'; const S = 'HKCU\\Software\\Clients\\StartMenuInternet\\nice-browser';
+  for (const [id, desc] of [['NiceBrowserURL', 'nice browser URL'], ['NiceBrowserHTML', 'nice browser HTML Document']]) {
+    await regAdd(C + id, '', desc); if (id === 'NiceBrowserURL') await regAdd(C + id, 'URL Protocol', '');
+    await regAdd(C + id + '\\DefaultIcon', '', exe + ',0'); await regAdd(C + id + '\\shell\\open\\command', '', cmd);
+  }
+  await regAdd(S, '', 'nice browser'); await regAdd(S + '\\DefaultIcon', '', exe + ',0'); await regAdd(S + '\\shell\\open\\command', '', '"' + exe + '"');
+  const K = S + '\\Capabilities';
+  await regAdd(K, 'ApplicationName', 'nice browser'); await regAdd(K, 'ApplicationDescription', 'nice browser - シンプルで便利なブラウザ'); await regAdd(K, 'ApplicationIcon', exe + ',0');
+  await regAdd(K + '\\URLAssociations', 'http', 'NiceBrowserURL'); await regAdd(K + '\\URLAssociations', 'https', 'NiceBrowserURL');
+  for (const x of ['.htm', '.html', '.xhtml']) await regAdd(K + '\\FileAssociations', x, 'NiceBrowserHTML');
+  await regAdd(K + '\\StartMenu', 'StartMenuInternet', 'nice-browser');
+  await regAdd('HKCU\\Software\\RegisteredApplications', 'nice browser', 'Software\\Clients\\StartMenuInternet\\nice-browser\\Capabilities');
+  try { app.setAsDefaultProtocolClient('http'); app.setAsDefaultProtocolClient('https'); } catch { }
+}
+ipcMain.handle('default:register', async (e) => { if (!trusted(e)) return { ok: false, msg: '許可されていません' }; try { await registerBrowser(); await shell.openExternal('ms-settings:defaultapps'); return { ok: true }; } catch (err) { return { ok: false, msg: String(err.message || err) }; } });
+ipcMain.handle('default:status', (e) => { if (!trusted(e)) return false; try { return app.isDefaultProtocolClient('https') || app.isDefaultProtocolClient('http'); } catch { return false; } });
+
 /* ---- 起動 ---- */
 const lock = app.requestSingleInstanceLock();
 if (!lock) { app.quit(); } else {
-  app.on('second-instance', (e, argv) => { const w = [...shells][0]; if (w) { if (w.isMinimized()) w.restore(); w.focus(); const u = argv.find(a => /^https?:\/\//i.test(a)); if (u) w.webContents.send('open-url', u, 'new'); } else createWindow(); });
+  app.on('second-instance', (e, argv) => { const w = [...shells][0]; if (w) { if (w.isMinimized()) w.restore(); w.focus(); const u = argUrl(argv.slice(1)); if (u) w.webContents.send('open-url', u, 'new'); } else createWindow(); });
   app.whenReady().then(async () => {
     await startServer();
     app.userAgentFallback = app.userAgentFallback.replace(/ Electron\/\S+/, '').replace(/ nice-browser\/\S+/, '');
     setupSession(session.defaultSession);
     app.on('session-created', setupSession);
     Menu.setApplicationMenu(null);
-    const u = process.argv.slice(1).find(a => /^https?:\/\//i.test(a));
+    const u = argUrl(process.argv.slice(1));
     createWindow({ url: u });
     setupUpdater();
   });

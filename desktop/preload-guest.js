@@ -3,7 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 let HOME = ''; try { HOME = ipcRenderer.sendSync('home-origin'); } catch { }
 if (HOME && location.origin === HOME) {
   contextBridge.exposeInMainWorld('niceDesktop', {
-    googleLogin: () => ipcRenderer.invoke('auth:google'), getConfig: () => ipcRenderer.invoke('cfg:get'), setConfig: (p) => ipcRenderer.invoke('cfg:set', p), chooseFolder: () => ipcRenderer.invoke('folder:choose'),
+    defaultBrowser: () => ipcRenderer.invoke('default:register'), defaultStatus: () => ipcRenderer.invoke('default:status'), googleLogin: () => ipcRenderer.invoke('auth:google'), getConfig: () => ipcRenderer.invoke('cfg:get'), setConfig: (p) => ipcRenderer.invoke('cfg:set', p), chooseFolder: () => ipcRenderer.invoke('folder:choose'),
     listDownloads: () => ipcRenderer.invoke('dl:list'), dlAction: (id, a) => ipcRenderer.invoke('dl:action', id, a), openPath: (p) => ipcRenderer.invoke('dl:open', p), showItem: (p) => ipcRenderer.invoke('dl:show', p), clearData: () => ipcRenderer.invoke('data:clear')
   });
 }
