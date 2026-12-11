@@ -20,10 +20,19 @@ const saveCfg = () => { try { fs.mkdirSync(DATA(), { recursive: true }); fs.writ
 
 /* ---- ブラウザ版サイトを配信するローカルサーバー ---- */
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon' };
+const WEB_ORIGIN = 'https://taiki-ikemenn.github.io';
+let pendingAuth = null;
 function startServer() {
   return new Promise((resolve, reject) => {
     const srv = http.createServer((req, res) => {
       try {
+        if (req.url === '/__auth' || req.method === 'OPTIONS') {
+          res.setHeader('Access-Control-Allow-Origin', WEB_ORIGIN); res.setHeader('Access-Control-Allow-Headers', 'content-type');
+          if (req.method !== 'POST') { res.writeHead(204).end(); return; }
+          let body = ''; req.on('data', (c) => { body += c; if (body.length > 20000) req.destroy(); });
+          req.on('end', () => { try { const d = JSON.parse(body); if (pendingAuth && d.state === pendingAuth.state && d.idToken) { pendingAuth.done({ idToken: String(d.idToken), accessToken: String(d.accessToken || '') }); pendingAuth = null; res.writeHead(200).end('ok'); } else res.writeHead(403).end(); } catch { res.writeHead(400).end(); } });
+          return;
+        }
         let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
         let base = SITE_DIR; if (p.startsWith('/__shell/')) { base = SHELL_DIR; p = p.slice(8); }
         const f = path.normalize(path.join(base, p)); if (!f.startsWith(base)) { res.writeHead(403).end(); return; }
@@ -36,6 +45,17 @@ function startServer() {
   });
 }
 const trusted = (e) => { try { return new URL(e.senderFrame?.url || e.sender.getURL()).origin === ORIGIN; } catch { return false; } };
+
+/* ---- Googleでログイン: ふだんのブラウザで認証し、結果をこのアプリへ受け取る ---- */
+ipcMain.handle('auth:google', (e) => {
+  if (!trusted(e)) return Promise.reject(new Error('許可されていません'));
+  const state = require('crypto').randomBytes(16).toString('hex');
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => { pendingAuth = null; reject(new Error('時間切れです。もう一度お試しください')); }, 5 * 60 * 1000);
+    pendingAuth = { state, done: (v) => { clearTimeout(t); resolve(v); } };
+    shell.openExternal(WEB_ORIGIN + '/nice-browser/#/desktop-login?port=' + PORT + '&state=' + state);
+  });
+});
 
 /* ---- 広告・トラッカーのブロック ---- */
 const BLOCK = new Set(('doubleclick.net googlesyndication.com googleadservices.com adservice.google.com google-analytics.com analytics.google.com adnxs.com taboola.com outbrain.com criteo.com criteo.net scorecardresearch.com quantserve.com amazon-adsystem.com adsrvr.org pubmatic.com rubiconproject.com openx.net moatads.com adform.net advertising.com 2mdn.net smartadserver.com casalemedia.com yieldmo.com teads.tv media.net bidswitch.net contextweb.com lijit.com sharethrough.com 33across.com mathtag.com bluekai.com demdex.net krxd.net rlcdn.com adsafeprotected.com serving-sys.com zedo.com revcontent.com mgid.com popads.net popcash.net propellerads.com exoclick.com juicyads.com trafficjunky.net adcolony.com fastclick.net hotjar.com mouseflow.com fullstory.com i-mobile.co.jp microad.jp impact-ad.jp fout.jp adingo.jp yads.c.yimg.jp ads.yahoo.com ad-stir.com nend.net gssprt.jp socdm.com adlantis.jp zucks.net'.split(' ')));

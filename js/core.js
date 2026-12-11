@@ -182,6 +182,8 @@ export const account = {
   async signup(email, pw) { const f = await loadFB(); return f.A.createUserWithEmailAndPassword(f.auth, email, pw); },
   async login(email, pw) { const f = await loadFB(); return f.A.signInWithEmailAndPassword(f.auth, email, pw); },
   async google() { const f = await loadFB(); return f.A.signInWithPopup(f.auth, new f.A.GoogleAuthProvider()); },
+  async googleToken() { const f = await loadFB(); const r = await f.A.signInWithPopup(f.auth, new f.A.GoogleAuthProvider()); const c = f.A.GoogleAuthProvider.credentialFromResult(r); return { idToken: c && c.idToken || '', accessToken: c && c.accessToken || '' }; },
+  async googleCred(t) { const f = await loadFB(); return f.A.signInWithCredential(f.auth, f.A.GoogleAuthProvider.credential(t.idToken || null, t.accessToken || null)); },
   async logout() { const f = await loadFB(); await sync.stop(); vault.lock(); return f.A.signOut(f.auth); },
   async reset(email) { const f = await loadFB(); return f.A.sendPasswordResetEmail(f.auth, email); },
   async rename(name) { const f = await loadFB(); return f.A.updateProfile(f.auth.currentUser, { displayName: name }); },

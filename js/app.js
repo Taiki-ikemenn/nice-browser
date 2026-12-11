@@ -11,9 +11,21 @@ import { pageAbout } from './about.js';
 import { pageInstall } from './install.js';
 
 const ROUTES = {
+  '/desktop-login': ['PCアプリのログイン', pageDesktopLogin],
   '/': ['ホーム', pageHome], '/web': ['ナイス検索', pageWeb], '/image': ['画像', pageImage], '/ai': ['AI', pageAI], '/map': ['マップ', pageMap], '/video': ['動画', pageVideo], '/wiki': ['Wikipedia', pageWiki], '/news': ['ニュース', pageNews], '/weather': ['天気', pageWeather], '/translate': ['翻訳', pageTranslate], '/tools': ['ツール', pageTools],
   '/bookmarks': ['ブックマーク', pageBookmarks], '/history': ['履歴', pageHistory], '/passwords': ['パスワード', pagePasswords], '/inbox': ['端末へ送る', pageInbox], '/downloads': ['ダウンロード', pageDownloads], '/account': ['アカウント', pageAccount], '/settings': ['設定', pageSettings], '/google': ['Google検索', pageGoogle], '/install': ['アプリをインストール', pageInstall], '/about': ['このアプリ', pageAbout]
 };
+function pageDesktopLogin() {
+  const q = new URLSearchParams((location.hash.split('?')[1]) || ''); const port = q.get('port'), state = q.get('state');
+  const msg = h('p', { class: 'muted' }, 'PCアプリのログインを、Googleアカウントで行います。');
+  const btn = h('button', { class: 'btn primary', onclick: async () => {
+    try { msg.textContent = 'Googleのログイン画面を開いています…'; const t = await account.googleToken();
+      await fetch('http://127.0.0.1:' + parseInt(port, 10) + '/__auth', { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ state, idToken: t.idToken, accessToken: t.accessToken }) });
+      msg.textContent = 'ログインできました。PCアプリに戻ってください。このページは閉じて大丈夫です。'; btn.hidden = true;
+    } catch (e) { msg.textContent = account.friendly(e); } } }, 'Googleでログイン');
+  if (!port || !state) { msg.textContent = 'PCアプリの「Googleでログイン」ボタンから開いてください。'; btn.hidden = true; }
+  return h('section', { class: 'card' }, h('h2', 'PCアプリのログイン'), msg, btn);
+}
 const NAVIC = { '/': 'home', '/web': 'search', '/google': 'globe', '/image': 'image', '/ai': 'sparkle', '/map': 'map', '/video': 'video', '/wiki': 'book', '/news': 'news', '/weather': 'cloud-sun', '/translate': 'translate', '/tools': 'wrench', '/bookmarks': 'star', '/history': 'history', '/passwords': 'key', '/inbox': 'inbox', '/downloads': 'download', '/install': 'monitor', '/settings': 'settings' };
 const NAV1 = ['/', '/web', '/google', '/image', '/ai', '/map', '/video', '/wiki', '/news', '/weather', '/translate', '/tools'];
 const NAV2 = ['/bookmarks', '/history', '/passwords', '/inbox', ...(IS_DESKTOP ? ['/downloads'] : ['/install']), '/settings'];

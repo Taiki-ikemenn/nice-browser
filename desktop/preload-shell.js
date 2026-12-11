@@ -15,6 +15,6 @@ contextBridge.exposeInMainWorld('nbShell', {
 });
 // 同じ仕組みをサイト側(ホームページ)の設定画面でも使えるよう、シェル自身にも niceDesktop を用意
 contextBridge.exposeInMainWorld('niceDesktop', {
-  getConfig: () => ipcRenderer.invoke('cfg:get'), setConfig: (p) => ipcRenderer.invoke('cfg:set', p), chooseFolder: () => ipcRenderer.invoke('folder:choose'),
+  googleLogin: () => ipcRenderer.invoke('auth:google'), getConfig: () => ipcRenderer.invoke('cfg:get'), setConfig: (p) => ipcRenderer.invoke('cfg:set', p), chooseFolder: () => ipcRenderer.invoke('folder:choose'),
   listDownloads: () => ipcRenderer.invoke('dl:list'), dlAction: (id, a) => ipcRenderer.invoke('dl:action', id, a), openPath: (p) => ipcRenderer.invoke('dl:open', p), showItem: (p) => ipcRenderer.invoke('dl:show', p), clearData: () => ipcRenderer.invoke('data:clear')
 });
